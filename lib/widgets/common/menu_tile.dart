@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import '../../theme.dart';
+import 'liquid_glass_style_effect.dart';
 
 class MenuTile extends StatelessWidget {
   final IconData icon;
@@ -19,28 +20,27 @@ class MenuTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: colors.line.withOpacity(0.65),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.025),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
+    return LiquidGlassStyleEffect(
+      radius: 17,
+      tintColor: colors.surface,
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          color: colors.surface.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(17),
-          child: Padding(
+          border: Border.all(
+            color: colors.line.withOpacity(0.65),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.025),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 5,
@@ -82,7 +82,6 @@ class MenuTile extends StatelessWidget {
                 ),
               ),
             ),
-          ),
         ),
       ),
     );

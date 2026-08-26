@@ -916,10 +916,10 @@ class _PriceSummary extends StatelessWidget {
 
           const SizedBox(height: 11),
 
-          _PriceRow(
+          const _PriceRow(
             label: 'Shipping',
             value: 'Free',
-            valueColor: const Color(0xFF2CB673),
+            valueColor: Color(0xFF2CB673),
           ),
 
           Padding(

@@ -4,6 +4,7 @@ import '../models/product.dart';
 import '../providers/cart_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../theme.dart';
+import 'common/liquid_glass_style_effect.dart';
 
 class ProductCard extends ConsumerWidget {
   final Product product;
@@ -37,12 +38,15 @@ class ProductCard extends ConsumerWidget {
       ),
     );
 
-    return GestureDetector(
+    final colors = AppColors.of(context);
+
+    return LiquidGlassStyleEffect(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
+      radius: 22,
+      tintColor: colors.surface,
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.of(context).surface,
+          color: colors.surface.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: AppColors.of(context).line.withOpacity(0.6),

@@ -47,7 +47,7 @@ class _ProductDetailScreenState
     final isDesktop = _isDesktop(context);
 
     return Scaffold(
-      backgroundColor: AppColors.of(context).bg,
+      backgroundColor: Colors.transparent,
       body: isDesktop
           ? _buildDesktopLayout(context, product, quantity, isInCart)
           : _buildMobileLayout(context, product, quantity, isInCart),
@@ -56,10 +56,6 @@ class _ProductDetailScreenState
           : _buildAddToCartBar(context, product, quantity, isInCart),
     );
   }
-
-  // ===========================================================================
-  // MOBILE / TABLET LAYOUT (unchanged)
-  // ===========================================================================
 
   Widget _buildMobileLayout(
     BuildContext context,
@@ -73,7 +69,7 @@ class _ProductDetailScreenState
         SliverAppBar(
           pinned: true,
           expandedHeight: 340,
-          backgroundColor: AppColors.of(context).bg,
+          backgroundColor: Colors.transparent,
           elevation: 0,
           surfaceTintColor: Colors.transparent,
           leading: const Padding(
@@ -122,11 +118,6 @@ class _ProductDetailScreenState
       ],
     );
   }
-
-  // ===========================================================================
-  // DESKTOP / WEB LAYOUT — image left, details right, no bottom bar
-  // ===========================================================================
-
   Widget _buildDesktopLayout(
     BuildContext context,
     Product product,
@@ -148,9 +139,6 @@ class _ProductDetailScreenState
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // ===================================================
-                      // IMAGE
-                      // ===================================================
                       Expanded(
                         flex: 5,
                         child: ClipRRect(
@@ -163,10 +151,6 @@ class _ProductDetailScreenState
                       ),
 
                       const SizedBox(width: 40),
-
-                      // ===================================================
-                      // DETAILS
-                      // ===================================================
                       Expanded(
                         flex: 4,
                         child: SingleChildScrollView(
@@ -196,11 +180,7 @@ class _ProductDetailScreenState
       ),
     );
   }
-
-  // ===========================================================================
-  // BOTTOM ADD-TO-CART BAR (mobile only)
-  // ===========================================================================
-
+  
   Widget _buildAddToCartBar(
     BuildContext context,
     Product product,
@@ -300,10 +280,6 @@ class _ProductDetailScreenState
   }
 }
 
-// =============================================================================
-// PRODUCT IMAGE (shared between mobile/desktop layouts)
-// =============================================================================
-
 class _ProductImage extends StatelessWidget {
   final Product product;
 
@@ -336,10 +312,6 @@ class _ProductImage extends StatelessWidget {
     );
   }
 }
-
-// =============================================================================
-// PRODUCT INFO (shared between mobile/desktop layouts)
-// =============================================================================
 
 class _ProductInfo extends StatelessWidget {
   final Product product;

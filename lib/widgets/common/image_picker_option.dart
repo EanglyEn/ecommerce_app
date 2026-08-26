@@ -1,9 +1,10 @@
 // ignore_for_file: deprecated_member_use
 
-import 'dart:ui';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+
+import '../../theme.dart';
+import 'liquid_glass_style_effect.dart';
 
 class ImagePickerOption extends StatefulWidget {
   final IconData icon;
@@ -109,14 +110,14 @@ class ImagePickerMenu extends StatelessWidget {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          color: Colors.white.withOpacity(0.78),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: children,
-          ),
+      child: LiquidGlassStyleEffect(
+        tintColor: AppColors.of(context).surface,
+        radius: 14,
+        blur: 20,
+        padding: EdgeInsets.zero,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: children,
         ),
       ),
     );

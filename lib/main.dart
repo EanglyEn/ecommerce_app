@@ -2,11 +2,13 @@ import 'package:ecommerce_app/providers/settings_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_router.dart';
 import 'l10n/app_localizations.dart';
 import 'theme.dart';
+import 'widgets/common/animated_glass_background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -57,6 +59,18 @@ class MyApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Ecommerce App',
       debugShowCheckedModeBanner: false,
+
+      builder: (context, child) => LiquidGlassView(
+        pixelRatio: 0.5,
+        realTimeCapture: false,
+        useSync: true,
+        backgroundWidget: const SizedBox.expand(
+          child: AnimatedGlassBackground(
+            child: SizedBox.expand(),
+          ),
+        ),
+        child: child ?? const SizedBox.shrink(),
+      ),
 
       theme: buildAppTheme(),
       darkTheme: buildAppDarkTheme(),

@@ -42,7 +42,7 @@ class OrdersScreen extends ConsumerWidget {
     final orders = ref.watch(orderProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.of(context).bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

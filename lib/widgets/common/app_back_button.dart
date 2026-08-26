@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'liquid_glass_style_effect.dart';
+
 class AppBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final Color? backgroundColor;
@@ -30,30 +32,16 @@ class AppBackButton extends StatelessWidget {
 
             
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed ??
-            () => Navigator.of(context).maybePop(),
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: bg,
-            shape: BoxShape.circle,
-            border: overlay
-                ? Border.all(
-                    color: Colors.white.withOpacity(0.25),
-                  )
-                : null,
-          ),
-          child: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: icon,
-            size: 18,
-          ),
-        ),
+    return LiquidGlassStyleEffect(
+      width: 40,
+      height: 40,
+      radius: 20,
+      tintColor: bg,
+      onTap: onPressed ?? () => Navigator.of(context).maybePop(),
+      child: Icon(
+        Icons.arrow_back_ios_new_rounded,
+        color: icon,
+        size: 18,
       ),
     );
   }

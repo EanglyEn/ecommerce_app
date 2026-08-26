@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../theme.dart';
+import 'liquid_glass_style_effect.dart';
+
 class AppIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onPressed;
@@ -20,24 +23,18 @@ class AppIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(size / 2),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: backgroundColor ?? Colors.white,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            icon,
-            color: iconColor ?? Colors.black87,
-            size: iconSize,
-          ),
-        ),
+    final colors = AppColors.of(context);
+
+    return LiquidGlassStyleEffect(
+      width: size,
+      height: size,
+      radius: size / 2,
+      tintColor: backgroundColor ?? colors.surface,
+      onTap: onPressed,
+      child: Icon(
+        icon,
+        color: iconColor ?? colors.ink,
+        size: iconSize,
       ),
     );
   }

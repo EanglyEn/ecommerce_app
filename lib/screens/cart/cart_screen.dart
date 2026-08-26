@@ -19,10 +19,10 @@ class CartScreen extends ConsumerWidget {
     final total = ref.watch(cartTotalProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.of(context).bg,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('Your Cart'),
-        backgroundColor: AppColors.of(context).bg,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),

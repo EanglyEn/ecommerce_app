@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:ecommerce_app/widgets/common/app_empty_state.dart';
+import 'package:ecommerce_app/widgets/common/liquid_glass_style_effect.dart';
 import 'package:ecommerce_app/widgets/skeleton_view/home_skeleton.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -21,104 +22,34 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  late final PageController _promoController;
-
-  Timer? _promoTimer;
-
-  int _currentPromo = 0;
-
   bool _isLoading = true;
-
-  final List<_PromoData> _promos = const [
-    _PromoData(
-      title: 'Flash Sale',
-      subtitle: 'Up to 20% off electronics',
-      buttonText: 'Shop now',
-      color: AppColors.brand,
-      icon: Icons.bolt_rounded,
-    ),
-    _PromoData(
-      title: 'Free Shipping',
-      subtitle: 'On orders over \$50',
-      buttonText: 'Explore',
-      color: Color(0xFF2878E8),
-      icon: Icons.local_shipping_rounded,
-    ),
-    _PromoData(
-      title: 'New Arrivals',
-      subtitle: 'Fresh picks every week',
-      buttonText: 'Discover',
-      color: Color(0xFF8E4BD8),
-      icon: Icons.auto_awesome_rounded,
-    ),
-  ];
 
   @override
   void initState() {
     super.initState();
 
-    _promoController = PageController(
-      viewportFraction: 0.94,
-      initialPage: 1000,
-    );
+    Future.delayed(
+      const Duration(seconds: 5),
+      () {
+        if (!mounted) return;
 
-    _startPromoAutoScroll();
-
-    Future.delayed(const Duration(seconds: 5), () {
-      if (!mounted) return;
-
-      setState(() {
-        _isLoading = false;
-      });
-    });
-  }
-
-  void _startPromoAutoScroll() {
-    _promoTimer = Timer.periodic(
-      const Duration(milliseconds: 3500),
-      (_) {
-        if (!_promoController.hasClients) return;
-
-        _promoController.nextPage(
-          duration: const Duration(milliseconds: 650),
-          curve: Curves.easeOutCubic,
-        );
+        setState(() {
+          _isLoading = false;
+        });
       },
     );
-  }
-
-  @override
-  void dispose() {
-    _promoTimer?.cancel();
-    _promoController.dispose();
-    super.dispose();
-  }
-
-  void _onPromoChanged(int page) {
-    setState(() {
-      _currentPromo = page % _promos.length;
-    });
   }
 
   String _greeting() {
     final hour = DateTime.now().hour;
 
-    if (hour < 5) {
-      return 'Good night';
-    } else if (hour < 12) {
-      return 'Good morning';
-    } else if (hour < 17) {
-      return 'Good afternoon';
-    } else if (hour < 21) {
-      return 'Good evening';
-    } else {
-      return 'Good night';
-    }
-  }
+    if (hour < 5) return 'Good night';
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    if (hour < 21) return 'Good evening';
 
-  // ===========================================================================
-  // RESPONSIVE HELPERS (web/desktop gets more columns + centered max width)
-  // ===========================================================================
+    return 'Good night';
+  }
 
   bool _isDesktop(BuildContext context) {
     return kIsWeb || MediaQuery.sizeOf(context).width >= 1024;
@@ -134,15 +65,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final products = ref.watch(filteredProductListProvider);
+
     final categories = ref.watch(categoryListProvider);
-    final selectedCategory = ref.watch(
-      selectedCategoryProvider,
-    );
+
+    final selectedCategory = ref.watch(selectedCategoryProvider);
 
     final colors = AppColors.of(context);
 
     final screenWidth = MediaQuery.sizeOf(context).width;
+
     final isDesktop = _isDesktop(context);
+
     final crossAxisCount = _gridColumns(screenWidth);
 
     return Scaffold(
@@ -153,8 +86,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ? const HomeSkeleton()
             : Center(
                 child: ConstrainedBox(
-                  // On web/desktop, cap content width so it doesn't
-                  // stretch edge-to-edge on ultra-wide screens.
                   constraints: BoxConstraints(
                     maxWidth: isDesktop ? 1400 : double.infinity,
                   ),
@@ -163,15 +94,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       parent: AlwaysScrollableScrollPhysics(),
                     ),
                     slivers: [
+                      // =====================================================
+                      // HEADER
+                      // =====================================================
+
                       SliverToBoxAdapter(
                         child: _buildHeader(context),
                       ),
+
+                      // =====================================================
+                      // SEARCH
+                      // =====================================================
+
                       SliverToBoxAdapter(
                         child: _buildSearch(context),
                       ),
-                      SliverToBoxAdapter(
-                        child: _buildPromoCarousel(context),
+
+                      // =====================================================
+                      // PROMO
+                      //
+                      // Separate StatefulWidget.
+                      // Category changes will NOT reset this.
+                      // =====================================================
+
+                      const SliverToBoxAdapter(
+                        child: _PromoCarousel(),
                       ),
+
+                      // =====================================================
+                      // CATEGORIES
+                      // =====================================================
+
                       SliverToBoxAdapter(
                         child: _buildCategories(
                           context,
@@ -179,12 +132,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           selectedCategory,
                         ),
                       ),
+
+                      // =====================================================
+                      // PRODUCT HEADER
+                      // =====================================================
+
                       SliverToBoxAdapter(
                         child: _buildProductsHeader(
                           context,
                           selectedCategory,
                         ),
                       ),
+
+                      // =====================================================
+                      // PRODUCTS
+                      // =====================================================
+
                       products.isEmpty
                           ? const SliverFillRemaining(
                               hasScrollBody: false,
@@ -218,7 +181,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       child: ProductCard(
                                         product: product,
                                         onTap: () {
-                                          Navigator.of(context).pushNamed(
+                                          Navigator.of(
+                                            context,
+                                          ).pushNamed(
                                             AppRoutes.productDetail,
                                             arguments: product,
                                           );
@@ -255,9 +220,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       child: Row(
         children: [
           GestureDetector(
-            onTap: () {
-              // Navigator.of(context).pushNamed(AppRoutes.profile);
-            },
             behavior: HitTestBehavior.opaque,
             child: Row(
               children: [
@@ -270,15 +232,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       end: Alignment.bottomRight,
                       colors: [
                         AppColors.brand,
-                        AppColors.brand.withOpacity(0.75),
+                        AppColors.brand.withOpacity(
+                          0.70,
+                        ),
                       ],
                     ),
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.brand.withOpacity(0.20),
+                        color: AppColors.brand.withOpacity(
+                          0.20,
+                        ),
                         blurRadius: 12,
-                        offset: const Offset(0, 5),
+                        offset: const Offset(
+                          0,
+                          5,
+                        ),
                       ),
                     ],
                   ),
@@ -299,7 +268,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         fontSize: 11,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(
+                      height: 2,
+                    ),
                     Text(
                       'Alex Morgan',
                       maxLines: 1,
@@ -316,7 +287,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
           const Spacer(),
-          _HeaderIconButton(
+          _HeaderGlassButton(
             icon: Icons.notifications_none_rounded,
             onTap: () {
               Navigator.of(context).pushNamed(
@@ -331,7 +302,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   // ===========================================================================
-  // SEARCH
+  // SEARCH - IOS GLASS
   // ===========================================================================
 
   Widget _buildSearch(BuildContext context) {
@@ -344,155 +315,57 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         16,
         0,
       ),
-      child: Container(
-        height: 52,
-        decoration: BoxDecoration(
-          // IMPORTANT:
-          // Do not use Colors.white here.
-          // This allows dark theme to work.
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(
-            color: colors.line.withOpacity(0.55),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.035),
-              blurRadius: 18,
-              offset: const Offset(0, 7),
-            ),
-          ],
-        ),
-        child: TextField(
-          textInputAction: TextInputAction.search,
-          style: AppText.body.copyWith(
-            fontSize: 14,
-            color: colors.ink,
-          ),
-          decoration: InputDecoration(
-            hintText: 'Search products, brands or categories',
-            hintStyle: AppText.body.copyWith(
-              fontSize: 13,
-              color: colors.muted,
-            ),
-            prefixIcon: Icon(
-              Icons.search_rounded,
+      child: LiquidGlassStyleEffect(
+        radius: 18,
+        blur: 24,
+        child: SizedBox(
+          height: 54,
+          child: TextField(
+            textInputAction: TextInputAction.search,
+            style: AppText.body.copyWith(
+              fontSize: 14,
               color: colors.ink,
-              size: 22,
             ),
-            suffixIcon: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.brand.withOpacity(0.10),
-                  borderRadius: BorderRadius.circular(11),
+            decoration: InputDecoration(
+              hintText: 'Search products, brands or categories',
+              hintStyle: AppText.body.copyWith(
+                fontSize: 13,
+                color: colors.muted,
+              ),
+              prefixIcon: Icon(
+                Icons.search_rounded,
+                color: colors.muted,
+                size: 22,
+              ),
+              suffixIcon: const Padding(
+                padding: EdgeInsets.all(
+                  8,
                 ),
-                child: const Icon(
-                  Icons.tune_rounded,
-                  color: AppColors.brand,
-                  size: 19,
+                child: _GlassSmallButton(
+                  icon: Icons.tune_rounded,
                 ),
               ),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 15,
+              ),
             ),
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: 14,
-            ),
+            onChanged: (value) {
+              ref
+                  .read(
+                    searchQueryProvider.notifier,
+                  )
+                  .state = value;
+            },
           ),
-          onChanged: (value) {
-            ref.read(searchQueryProvider.notifier).state = value;
-          },
         ),
       ),
     );
   }
 
   // ===========================================================================
-  // PROMO CAROUSEL
-  // ===========================================================================
-
-  Widget _buildPromoCarousel(BuildContext context) {
-    final colors = AppColors.of(context);
-
-    return Column(
-      children: [
-        const SizedBox(height: 20),
-        SizedBox(
-          height: 158,
-          child: PageView.builder(
-            controller: _promoController,
-            physics: const BouncingScrollPhysics(),
-            clipBehavior: Clip.none,
-            onPageChanged: _onPromoChanged,
-            itemBuilder: (context, index) {
-              final promo = _promos[index % _promos.length];
-
-              return AnimatedBuilder(
-                animation: _promoController,
-                builder: (context, child) {
-                  double scale = 1.0;
-
-                  if (_promoController.hasClients &&
-                      _promoController.position.haveDimensions) {
-                    final page = _promoController.page ??
-                        _promoController.initialPage.toDouble();
-
-                    final distance = (page - index).abs();
-
-                    scale = (1 - (distance * 0.025)).clamp(0.97, 1.0);
-                  }
-
-                  return Transform.scale(
-                    scale: scale,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 3,
-                      ),
-                      child: child,
-                    ),
-                  );
-                },
-                child: _PromoBanner(
-                  data: promo,
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(
-            _promos.length,
-            (index) {
-              final selected = index == _currentPromo;
-
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                width: selected ? 20 : 6,
-                height: 5,
-                margin: const EdgeInsets.symmetric(
-                  horizontal: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? AppColors.brand
-                      : colors.muted.withOpacity(0.25),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ===========================================================================
-  // CATEGORIES
+  // CATEGORIES - IOS GLASS
   // ===========================================================================
 
   Widget _buildCategories(
@@ -513,9 +386,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
           itemCount: categories.length,
-          separatorBuilder: (_, __) => const SizedBox(
-            width: 12,
-          ),
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (context, index) {
             final category = categories[index];
 
@@ -536,39 +407,71 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 width: 68,
                 child: Column(
                   children: [
-                    // =========================================================
-                    // CATEGORY ICON
-                    // =========================================================
                     AnimatedContainer(
                       duration: const Duration(
-                        milliseconds: 280,
+                        milliseconds: 300,
                       ),
-                      curve: Curves.easeOutBack,
+                      curve: Curves.easeOutCubic,
                       width: isSelected ? 60 : 56,
                       height: isSelected ? 60 : 56,
                       decoration: BoxDecoration(
-                        // FIX:
-                        // Previously this was Colors.white.
-                        color: isSelected ? AppColors.brand : colors.surface,
-
                         borderRadius: BorderRadius.circular(
-                          isSelected ? 19 : 18,
+                          isSelected ? 20 : 18,
                         ),
-
+                        gradient: isSelected
+                            ? LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  AppColors.brand.withOpacity(
+                                    0.90,
+                                  ),
+                                  AppColors.brand.withOpacity(
+                                    0.55,
+                                  ),
+                                ],
+                              )
+                            : LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Colors.white.withOpacity(
+                                    0.10,
+                                  ),
+                                  Colors.white.withOpacity(
+                                    0.035,
+                                  ),
+                                ],
+                              ),
                         border: Border.all(
-                          color: isSelected
-                              ? AppColors.brand
-                              : colors.line.withOpacity(0.55),
-                        ),
-
-                        boxShadow: [
-                          BoxShadow(
-                            color: isSelected
-                                ? AppColors.brand.withOpacity(0.22)
-                                : Colors.black.withOpacity(0.025),
-                            blurRadius: isSelected ? 14 : 8,
-                            offset: const Offset(0, 5),
+                          color: Colors.white.withOpacity(
+                            isSelected ? 0.25 : 0.10,
                           ),
+                        ),
+                        boxShadow: [
+                          if (isSelected)
+                            BoxShadow(
+                              color: AppColors.brand.withOpacity(
+                                0.28,
+                              ),
+                              blurRadius: 18,
+                              spreadRadius: -4,
+                              offset: const Offset(
+                                0,
+                                7,
+                              ),
+                            )
+                          else
+                            BoxShadow(
+                              color: Colors.black.withOpacity(
+                                0.04,
+                              ),
+                              blurRadius: 8,
+                              offset: const Offset(
+                                0,
+                                4,
+                              ),
+                            ),
                         ],
                       ),
                       child: AnimatedSwitcher(
@@ -594,12 +497,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     ),
-
-                    const SizedBox(height: 8),
-
-                    // =========================================================
-                    // CATEGORY TEXT
-                    // =========================================================
+                    const SizedBox(
+                      height: 8,
+                    ),
                     AnimatedDefaultTextStyle(
                       duration: const Duration(
                         milliseconds: 220,
@@ -628,7 +528,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   // ===========================================================================
-  // PRODUCTS HEADER
+  // PRODUCT HEADER
   // ===========================================================================
 
   Widget _buildProductsHeader(
@@ -646,18 +546,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: AppColors.brand.withOpacity(0.10),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: const Icon(
-              Icons.bolt_rounded,
-              color: AppColors.brand,
-              size: 19,
-            ),
+          const _GlassSmallButton(
+            icon: Icons.bolt_rounded,
+            size: 34,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -674,7 +565,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     color: colors.ink,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(
+                  height: 2,
+                ),
                 Text(
                   'Top picks for you',
                   style: AppText.label.copyWith(
@@ -711,7 +604,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(width: 2),
+                const SizedBox(
+                  width: 2,
+                ),
                 const Icon(
                   Icons.chevron_right_rounded,
                   color: AppColors.brand,
@@ -724,226 +619,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     );
   }
-
-  // ===========================================================================
-  // EMPTY STATE
-  // ===========================================================================
-
-  Widget _buildEmptyState(BuildContext context) {
-    final colors = AppColors.of(context);
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.only(
-          bottom: 100,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: AppColors.brand.withOpacity(0.08),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.search_off_rounded,
-                size: 32,
-                color: AppColors.brand,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No products found',
-              style: AppText.heading.copyWith(
-                fontSize: 17,
-                color: colors.ink,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Try another search or category',
-              style: AppText.body.copyWith(
-                color: colors.muted,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // =============================================================================
-// PROMO DATA
+// SMALL GLASS BUTTON
 // =============================================================================
 
-class _PromoData {
-  final String title;
-  final String subtitle;
-  final String buttonText;
-  final Color color;
+class _GlassSmallButton extends StatelessWidget {
   final IconData icon;
+  final double size;
 
-  const _PromoData({
-    required this.title,
-    required this.subtitle,
-    required this.buttonText,
-    required this.color,
+  const _GlassSmallButton({
     required this.icon,
-  });
-}
-
-// =============================================================================
-// PROMO BANNER
-// =============================================================================
-
-class _PromoBanner extends StatelessWidget {
-  final _PromoData data;
-
-  const _PromoBanner({
-    required this.data,
+    this.size = 36,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: data.color,
-        borderRadius: BorderRadius.circular(23),
-        boxShadow: [
-          BoxShadow(
-            color: data.color.withOpacity(0.25),
-            blurRadius: 20,
-            offset: const Offset(0, 9),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -35,
-            top: -45,
-            child: Container(
-              width: 145,
-              height: 145,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.07),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          Positioned(
-            right: 35,
-            bottom: -65,
-            child: Container(
-              width: 150,
-              height: 150,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.06),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          Positioned(
-            right: 12,
-            bottom: 0,
-            child: Transform.rotate(
-              angle: -0.10,
-              child: Icon(
-                data.icon,
-                size: 110,
-                color: Colors.white.withOpacity(0.13),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              20,
-              17,
-              20,
-              17,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.16),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'LIMITED OFFER',
-                    style: AppText.label.copyWith(
-                      color: Colors.white,
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.7,
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  data.title,
-                  style: AppText.heading.copyWith(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  data.subtitle,
-                  style: AppText.body.copyWith(
-                    color: Colors.white.withOpacity(0.88),
-                    fontSize: 11.5,
-                  ),
-                ),
-                const SizedBox(height: 9),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    data.buttonText,
-                    style: AppText.label.copyWith(
-                      color: data.color,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+    return LiquidGlassStyleEffect(
+      radius: 11,
+      blur: 18,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Icon(
+          icon,
+          size: 19,
+          color: AppColors.brand,
+        ),
       ),
     );
   }
 }
 
 // =============================================================================
-// HEADER BUTTON
+// HEADER GLASS BUTTON
 // =============================================================================
 
-class _HeaderIconButton extends StatelessWidget {
+class _HeaderGlassButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final bool showBadge;
 
-  const _HeaderIconButton({
+  const _HeaderGlassButton({
     required this.icon,
     required this.onTap,
     this.showBadge = false,
@@ -951,34 +669,24 @@ class _HeaderIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-
     return GestureDetector(
       onTap: onTap,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: colors.line.withOpacity(0.6),
+          LiquidGlassStyleEffect(
+            radius: 15,
+            blur: 22,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(
+                icon,
+                color: AppColors.of(
+                  context,
+                ).ink,
+                size: 22,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.035),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Icon(
-              icon,
-              color: colors.ink,
-              size: 22,
             ),
           ),
           if (showBadge)
@@ -992,13 +700,261 @@ class _HeaderIconButton extends StatelessWidget {
                   color: AppColors.brand,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: colors.surface,
-                    width: 1.5,
+                    color: Colors.white.withOpacity(
+                      0.7,
+                    ),
+                    width: 1.2,
                   ),
                 ),
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// PROMO DATA
+// =============================================================================
+
+class _PromoData {
+  final String imageUrl;
+
+  const _PromoData({
+    required this.imageUrl,
+  });
+}
+class _PromoCarousel extends StatefulWidget {
+  const _PromoCarousel();
+
+  @override
+  State<_PromoCarousel> createState() => _PromoCarouselState();
+}
+
+class _PromoCarouselState extends State<_PromoCarousel> {
+  late final PageController _controller;
+
+  Timer? _timer;
+
+  int _currentPage = 1000;
+
+  static const List<_PromoData> _promos = [
+    _PromoData(
+      imageUrl:
+          'https://images.unsplash.com/photo-1607083206968-13611e3d76db?auto=format&fit=crop&w=1400&q=85',
+    ),
+    _PromoData(
+      imageUrl:
+          'https://images.unsplash.com/photo-1605902711622-cfb43c4437d1?auto=format&fit=crop&w=1400&q=85',
+    ),
+    _PromoData(
+      imageUrl:
+          'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1400&q=85',
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = PageController(
+      viewportFraction: 1.0,
+      initialPage: _currentPage,
+    );
+
+    _startAutoScroll();
+  }
+
+  void _startAutoScroll() {
+    _timer = Timer.periodic(
+      const Duration(
+        milliseconds: 3500,
+      ),
+      (_) {
+        if (!_controller.hasClients) {
+          return;
+        }
+
+        _controller.nextPage(
+          duration: const Duration(
+            milliseconds: 650,
+          ),
+          curve: Curves.easeOutCubic,
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
+    return Column(
+      children: [
+        const SizedBox(
+          height: 20,
+        ),
+
+        // ===============================================================
+        // PROMO IMAGE
+        // ===============================================================
+
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 16,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(
+              23,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              height: 158,
+              child: PageView.builder(
+                controller: _controller,
+
+                // IMPORTANT:
+                // Never allow the image to paint outside.
+                clipBehavior: Clip.hardEdge,
+
+                physics: const BouncingScrollPhysics(),
+
+                onPageChanged: (page) {
+                  if (!mounted) {
+                    return;
+                  }
+
+                  setState(() {
+                    _currentPage = page;
+                  });
+                },
+
+                itemBuilder: (
+                  context,
+                  index,
+                ) {
+                  final promo = _promos[index % _promos.length];
+
+                  return _PromoBanner(
+                    key: ValueKey(
+                      index % _promos.length,
+                    ),
+                    data: promo,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+
+        const SizedBox(
+          height: 10,
+        ),
+
+        // ===============================================================
+        // INDICATORS
+        // ===============================================================
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(
+            _promos.length,
+            (index) {
+              final selected = index == (_currentPage % _promos.length);
+
+              return AnimatedContainer(
+                duration: const Duration(
+                  milliseconds: 300,
+                ),
+                curve: Curves.easeOutCubic,
+                width: selected ? 20 : 6,
+                height: 5,
+                margin: const EdgeInsets.symmetric(
+                  horizontal: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColors.brand
+                      : colors.muted.withOpacity(
+                          0.25,
+                        ),
+                  borderRadius: BorderRadius.circular(
+                    10,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// =============================================================================
+// PROMO BANNER
+//
+// IMAGE ONLY
+// =============================================================================
+
+class _PromoBanner extends StatelessWidget {
+  final _PromoData data;
+
+  const _PromoBanner({
+    super.key,
+    required this.data,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(
+        23,
+      ),
+      child: Image.network(
+        data.imageUrl,
+        width: double.infinity,
+        height: double.infinity,
+        fit: BoxFit.cover,
+        loadingBuilder: (
+          context,
+          child,
+          loadingProgress,
+        ) {
+          if (loadingProgress == null) {
+            return child;
+          }
+
+          return const Center(
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+              ),
+            ),
+          );
+        },
+        errorBuilder: (
+          context,
+          error,
+          stackTrace,
+        ) {
+          return const Center(
+            child: Icon(
+              Icons.image_not_supported_outlined,
+              size: 30,
+            ),
+          );
+        },
       ),
     );
   }
@@ -1026,7 +982,9 @@ class _AnimatedProductItemState extends State<_AnimatedProductItem>
   late final AnimationController _controller;
 
   late final Animation<double> _opacity;
+
   late final Animation<Offset> _slide;
+
   late final Animation<double> _scale;
 
   @override
@@ -1036,7 +994,12 @@ class _AnimatedProductItemState extends State<_AnimatedProductItem>
     _controller = AnimationController(
       vsync: this,
       duration: Duration(
-        milliseconds: 400 + (widget.index.clamp(0, 5) * 50),
+        milliseconds: 400 +
+            (widget.index.clamp(
+                  0,
+                  5,
+                ) *
+                50),
       ),
     );
 
@@ -1067,7 +1030,11 @@ class _AnimatedProductItemState extends State<_AnimatedProductItem>
 
     Future.delayed(
       Duration(
-        milliseconds: widget.index.clamp(0, 6) * 45,
+        milliseconds: widget.index.clamp(
+              0,
+              6,
+            ) *
+            45,
       ),
       () {
         if (mounted) {
@@ -1084,7 +1051,9 @@ class _AnimatedProductItemState extends State<_AnimatedProductItem>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(
+    BuildContext context,
+  ) {
     return FadeTransition(
       opacity: _opacity,
       child: SlideTransition(

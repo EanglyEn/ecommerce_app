@@ -35,7 +35,7 @@ class SeeAllProductsScreen extends StatelessWidget {
     final crossAxisCount = _gridColumns(screenWidth);
 
     return Scaffold(
-      backgroundColor: AppColors.of(context).bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
