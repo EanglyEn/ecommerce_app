@@ -1,0 +1,149 @@
+import 'package:ecommerce_app/features/notification/ui/notification_screen.dart';
+import 'package:ecommerce_app/features/auth/ui/auth_screen.dart';
+import 'package:ecommerce_app/features/payment/ui/payment_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:ecommerce_app/features/order/model/order.dart';
+import 'package:ecommerce_app/features/product/model/product.dart';
+
+import '../main_shell.dart';
+
+import 'package:ecommerce_app/features/product/ui/product_detail_screen.dart';
+import 'package:ecommerce_app/features/product/ui/see_all_products_screen.dart';
+import 'package:ecommerce_app/features/wishlist/ui/wishlist_screen.dart';
+import 'package:ecommerce_app/features/order/ui/orders_screen.dart';
+import 'package:ecommerce_app/features/order/ui/order_detail_screen.dart';
+import 'package:ecommerce_app/features/address/ui/addresses_screen.dart';
+import 'package:ecommerce_app/features/settings/ui/settings_screen.dart';
+
+class AppRoutes {
+  static const home = '/';
+  static const productDetail = '/product-detail';
+  static const seeAll = '/see-all';
+  static const wishlist = '/wishlist';
+  static const orders = '/orders';
+  static const orderDetail = '/order-detail';
+  static const addresses = '/addresses';
+  static const settings = '/settings';
+  static const notifications = '/notifications';
+  static const auth = '/auth';
+  static const forgotPassword = '/forgot-password';
+  static const payment = '/payment';
+}
+
+class SeeAllArgs {
+  final String title;
+  final List<Product> products;
+
+  const SeeAllArgs({
+    required this.title,
+    required this.products,
+  });
+}
+
+class AppRouter {
+  static Route onGenerateRoute(RouteSettings settings) {
+    switch (settings.name) {
+      case AppRoutes.auth:
+        return MaterialPageRoute(builder: (_) => const AuthScreen());
+
+      case AppRoutes.forgotPassword:
+        return MaterialPageRoute(builder: (_) => const ForgotPasswordScreen());
+
+      case AppRoutes.payment:
+        return MaterialPageRoute(builder: (_) => const PaymentScreen());
+
+      // ============================================================
+      // HOME
+      // ============================================================
+      case AppRoutes.home:
+        return MaterialPageRoute(
+          builder: (_) => const MainShell(),
+        );
+
+      // ============================================================
+      // PRODUCT DETAIL
+      // ============================================================
+      case AppRoutes.productDetail:
+        final product = settings.arguments as Product;
+
+        return MaterialPageRoute(
+          builder: (_) => ProductDetailScreen(
+            product: product,
+          ),
+        );
+
+      // ============================================================
+      // SEE ALL PRODUCTS
+      // ============================================================
+      case AppRoutes.seeAll:
+        final args = settings.arguments as SeeAllArgs;
+
+        return MaterialPageRoute(
+          builder: (_) => SeeAllProductsScreen(
+            title: args.title,
+            products: args.products,
+          ),
+        );
+
+      // ============================================================
+      // WISHLIST
+      // ============================================================
+      case AppRoutes.wishlist:
+        return MaterialPageRoute(
+          builder: (_) => const WishlistScreen(),
+        );
+
+      // ============================================================
+      // ORDERS
+      // ============================================================
+      case AppRoutes.orders:
+        return MaterialPageRoute(
+          builder: (_) => const OrdersScreen(),
+        );
+
+      case AppRoutes.orderDetail:
+        final order = settings.arguments as Order;
+        return MaterialPageRoute(
+          builder: (_) => OrderDetailScreen(order: order),
+        );
+
+      // ============================================================
+      // ADDRESSES
+      // ============================================================
+      case AppRoutes.addresses:
+        return MaterialPageRoute(
+          builder: (_) => const AddressesScreen(),
+        );
+
+      // ============================================================
+      // SETTINGS
+      // ============================================================
+      case AppRoutes.settings:
+        return MaterialPageRoute(
+          builder: (_) => const SettingsScreen(),
+        );
+
+      // ============================================================
+      // NOTIFICATIONS
+      // ============================================================
+      case AppRoutes.notifications:
+        return MaterialPageRoute(
+          builder: (_) => const NotificationScreen(),
+        );
+
+      // ============================================================
+      // UNKNOWN ROUTE
+      // ============================================================
+      default:
+        return MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            body: Center(
+              child: Text(
+                'Route not found',
+              ),
+            ),
+          ),
+        );
+    }
+  }
+}
