@@ -76,6 +76,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             constraints: const BoxConstraints(maxWidth: 1400),
             child: LayoutBuilder(builder: (context, constraints) {
               final wide = constraints.maxWidth >= 740;
+              final sidebar = MediaQuery.sizeOf(context).width >= 1024;
               final edge = wide ? 28.0 : 16.0;
               final width = constraints.maxWidth - edge * 2;
               final columns = width >= 1210
@@ -128,7 +129,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ref.read(searchQueryProvider.notifier).state = value,
               );
               final brand = Row(children: [
-                if (!wide) ...[
+                if (!sidebar) ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Image.asset('assets/branding/store-logo.png',
@@ -140,7 +141,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(wide ? 'Storefront' : 'Eangly Store',
+                    Text(sidebar ? 'Storefront' : 'Eangly Store',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppText.heading.copyWith(

@@ -298,9 +298,15 @@ class _ExploreProductPage extends StatelessWidget {
             left: 18,
             right: 82,
             bottom: 110,
-            child: _ProductInformation(
-              product: product,
-              onTap: onOpenProduct,
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: _ProductInformation(
+                  product: product,
+                  onTap: onOpenProduct,
+                ),
+              ),
             ),
           ),
         ],

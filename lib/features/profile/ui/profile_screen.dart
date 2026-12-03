@@ -88,11 +88,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               },
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              16,
+          SliverLayoutBuilder(
+            builder: (context, constraints) {
+              final side =
+                  ((constraints.crossAxisExtent - 720) / 2).clamp(16.0, 2000.0);
+              return SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              side,
               20,
-              16,
+              side,
               30,
             ),
             sliver: SliverList(
@@ -146,6 +150,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 ],
               ),
             ),
+          );
+            },
           ),
         ],
       ),

@@ -78,13 +78,16 @@ class AppEmptyState extends StatelessWidget {
             // =============================================================
             if (buttonText != null) ...[
               const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: onButtonPressed,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.brand,
-                  foregroundColor: Colors.white,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: ElevatedButton(
+                  onPressed: onButtonPressed,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.brand,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(buttonText!),
                 ),
-                child: Text(buttonText!),
               ),
             ],
           ],

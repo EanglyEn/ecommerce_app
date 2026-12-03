@@ -35,91 +35,94 @@ class CartScreen extends ConsumerWidget {
               buttonText: 'Start shopping',
               onButtonPressed: () => goShopping(context, ref),
             )
-          : ListView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                8,
-                16,
-                160,
-              ),
-              children: [
-                // -------------------------------------------------------------
-                // CART HEADER
-                // -------------------------------------------------------------
-
-                _CartHeader(
-                  itemCount: cartItems.length,
+          : LayoutBuilder(builder: (context, box) {
+              final side = ((box.maxWidth - 720) / 2).clamp(16.0, 2000.0);
+              return ListView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  side,
+                  8,
+                  side,
+                  160,
                 ),
+                children: [
+                  // -------------------------------------------------------------
+                  // CART HEADER
+                  // -------------------------------------------------------------
 
-                const SizedBox(height: 14),
+                  _CartHeader(
+                    itemCount: cartItems.length,
+                  ),
 
-                // -------------------------------------------------------------
-                // CART ITEMS
-                // -------------------------------------------------------------
+                  const SizedBox(height: 14),
 
-                ...cartItems.map(
-                  (item) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _CartItemCard(
-                      item: item,
-                      onIncrement: () {
-                        ref.read(cartControllerProvider).incrementQuantity(
-                              item.product.id,
-                            );
-                      },
-                      onDecrement: () async {
-                        // -----------------------------------------------------
-                        // More than 1
-                        // -----------------------------------------------------
+                  // -------------------------------------------------------------
+                  // CART ITEMS
+                  // -------------------------------------------------------------
 
-                        if (item.quantity > 1) {
-                          ref.read(cartControllerProvider).decrementQuantity(
+                  ...cartItems.map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _CartItemCard(
+                        item: item,
+                        onIncrement: () {
+                          ref.read(cartControllerProvider).incrementQuantity(
+                                item.product.id,
+                              );
+                        },
+                        onDecrement: () async {
+                          // -----------------------------------------------------
+                          // More than 1
+                          // -----------------------------------------------------
+
+                          if (item.quantity > 1) {
+                            ref.read(cartControllerProvider).decrementQuantity(
+                                  item.product.id,
+                                );
+
+                            return;
+                          }
+
+                          // -----------------------------------------------------
+                          // Quantity == 1
+                          // Ask before removing
+                          // -----------------------------------------------------
+
+                          final shouldRemove = await AppDialog.showConfirm(
+                            context,
+                            title: 'Remove item?',
+                            message: 'This is the last item in your cart. '
+                                'Do you want to remove "${item.product.name}"?',
+                            confirmText: 'Remove',
+                            cancelText: 'Keep',
+                            destructive: true,
+                          );
+
+                          if (!shouldRemove) return;
+
+                          ref.read(cartControllerProvider).removeProduct(
                                 item.product.id,
                               );
 
-                          return;
-                        }
+                          if (!context.mounted) return;
 
-                        // -----------------------------------------------------
-                        // Quantity == 1
-                        // Ask before removing
-                        // -----------------------------------------------------
-
-                        final shouldRemove = await AppDialog.showConfirm(
-                          context,
-                          title: 'Remove item?',
-                          message: 'This is the last item in your cart. '
-                              'Do you want to remove "${item.product.name}"?',
-                          confirmText: 'Remove',
-                          cancelText: 'Keep',
-                          destructive: true,
-                        );
-
-                        if (!shouldRemove) return;
-
-                        ref.read(cartControllerProvider).removeProduct(
-                              item.product.id,
-                            );
-
-                        if (!context.mounted) return;
-
-                        AppSnackBar.success(
-                          context,
-                          'Item removed from your cart',
-                        );
-                      },
+                          AppSnackBar.success(
+                            context,
+                            'Item removed from your cart',
+                          );
+                        },
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                _OrderSummary(
-                  subtotal: cartItems.fold(
-                      0.0, (sum, i) => sum + i.product.price * i.quantity),
-                  total: total,
-                ),
-              ],
-            ),
+                  const SizedBox(height: 4),
+                  _OrderSummary(
+                    subtotal: cartItems.fold(
+                        0.0, (sum, i) => sum + i.product.price * i.quantity),
+                    total: total,
+                  ),
+                ],
+              );
+            }),
 
       // =======================================================================
       // CHECKOUT BAR
@@ -127,16 +130,23 @@ class CartScreen extends ConsumerWidget {
 
       bottomNavigationBar: cartItems.isEmpty
           ? null
-          : _CheckoutBar(
-              total: total,
-              itemCount: cartItems.length,
-              onCheckout: () {
-                _checkout(
-                  context,
-                  ref,
-                  total,
-                );
-              },
+          : Align(
+              alignment: Alignment.bottomCenter,
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 752),
+                child: _CheckoutBar(
+                  total: total,
+                  itemCount: cartItems.length,
+                  onCheckout: () {
+                    _checkout(
+                      context,
+                      ref,
+                      total,
+                    );
+                  },
+                ),
+              ),
             ),
     );
   }
