@@ -179,24 +179,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(edge, wide ? 24 : 14, edge, 0),
                     sliver: SliverToBoxAdapter(
-                        child: Column(children: [
-                      Row(children: [
-                        Expanded(flex: 4, child: brand),
-                        if (wide) ...[
-                          const SizedBox(width: 18),
-                          Expanded(flex: 5, child: search),
-                        ],
-                        const SizedBox(width: 12),
-                        bell,
-                      ]),
-                      if (!wide) ...[const SizedBox(height: 12), search],
-                      if (!filtering && catalog.isNotEmpty) ...[
-                        SizedBox(height: wide ? 22 : 16),
-                        _ProductFeature(
-                            product: catalog.first,
-                            onOpen: () => _openProduct(catalog.first)),
-                      ],
-                    ])),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                          Row(children: [
+                            Expanded(flex: 4, child: brand),
+                            if (wide) ...[
+                              const SizedBox(width: 18),
+                              Expanded(flex: 5, child: search),
+                            ],
+                            const SizedBox(width: 12),
+                            bell,
+                          ]),
+                          if (!wide) ...[const SizedBox(height: 12), search],
+                          if (!filtering && catalog.isNotEmpty) ...[
+                            SizedBox(height: wide ? 22 : 16),
+                            _ProductFeature(
+                                product: catalog.first,
+                                onOpen: () => _openProduct(catalog.first)),
+                          ],
+                        ])),
                   ),
                   SliverToBoxAdapter(
                       child: Padding(
@@ -224,12 +226,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     sliver: SliverToBoxAdapter(
                         child: Row(children: [
                       Expanded(
-                          child: Text(heading,
-                              style: AppText.heading.copyWith(
-                                  fontSize: wide ? 28 : 22,
-                                  letterSpacing: -0.5,
-                                  color: colors.ink,
-                                  height: 1.12))),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(heading,
+                                style: AppText.heading.copyWith(
+                                    fontSize: wide ? 28 : 22,
+                                    letterSpacing: -0.5,
+                                    color: colors.ink,
+                                    height: 1.12)),
+                            if (products.isNotEmpty)
+                              Text(
+                                  '${products.length} ${products.length == 1 ? 'item' : 'items'}',
+                                  style: AppText.body.copyWith(
+                                      fontSize: 12.5,
+                                      color: colors.muted,
+                                      fontWeight: FontWeight.w600)),
+                          ])),
                       if (products.isNotEmpty)
                         TextButton(
                           style:
@@ -295,7 +308,7 @@ class _CategoryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final foreground = selected ? colors.surface : colors.ink;
+    final foreground = selected ? Colors.white : colors.ink;
     return Semantics(
         selected: selected,
         child: OutlinedButton.icon(
@@ -304,10 +317,11 @@ class _CategoryButton extends StatelessWidget {
           label: Text(label),
           style: OutlinedButton.styleFrom(
             foregroundColor: foreground,
-            backgroundColor: selected ? colors.ink : colors.surface,
-            side: BorderSide(color: selected ? colors.ink : colors.line),
-            minimumSize: const Size(0, 38),
-            padding: const EdgeInsets.symmetric(horizontal: 13),
+            backgroundColor: selected ? AppColors.brandDark : colors.surface,
+            side:
+                BorderSide(color: selected ? AppColors.brandDark : colors.line),
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 15),
             textStyle: AppText.body
                 .copyWith(fontWeight: FontWeight.w700, fontSize: 13),
           ),
@@ -361,12 +375,33 @@ class _ProductFeature extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(product.category.toUpperCase(),
-                            style: AppText.label.copyWith(
-                                color: ink,
-                                fontWeight: FontWeight.w800,
-                                fontSize: wide ? 12 : 10,
-                                letterSpacing: 1.3)),
+                        Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(product.category.toUpperCase(),
+                                  style: AppText.label.copyWith(
+                                      color: ink,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: wide ? 12 : 10,
+                                      letterSpacing: 1.3)),
+                              if (product.hasDiscount)
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                      color: AppColors.brandDark,
+                                      borderRadius: BorderRadius.circular(20)),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 7, vertical: 2),
+                                    child: Text('-${product.discountPercent}%',
+                                        style: AppText.label.copyWith(
+                                            color: Colors.white,
+                                            fontSize: wide ? 12 : 10,
+                                            fontWeight: FontWeight.w800)),
+                                  ),
+                                ),
+                            ]),
                         SizedBox(height: wide ? 12 : 7),
                         Text(product.name,
                             style: AppText.heading.copyWith(
@@ -376,14 +411,31 @@ class _ProductFeature extends StatelessWidget {
                                 fontSize: wide ? 46 : 27,
                                 fontWeight: FontWeight.w800)),
                         const SizedBox(height: 6),
-                        Text('\$${product.discountedPrice.toStringAsFixed(2)}',
-                            style: AppText.body.copyWith(
-                                fontSize: wide ? 19 : 15,
-                                fontWeight: FontWeight.w800,
-                                color: ink)),
+                        Wrap(
+                            spacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                  '\$${product.discountedPrice.toStringAsFixed(2)}',
+                                  style: AppText.body.copyWith(
+                                      fontSize: wide ? 19 : 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: ink)),
+                              if (product.hasDiscount)
+                                Text('\$${product.price.toStringAsFixed(2)}',
+                                    style: AppText.body.copyWith(
+                                        fontSize: wide ? 14 : 12,
+                                        color: ink.withValues(alpha: 0.6),
+                                        decoration:
+                                            TextDecoration.lineThrough)),
+                            ]),
                         SizedBox(height: wide ? 16 : 10),
-                        FilledButton(
+                        FilledButton.icon(
                           onPressed: onOpen,
+                          iconAlignment: IconAlignment.end,
+                          icon:
+                              const Icon(Icons.arrow_forward_rounded, size: 16),
+                          label: const Text('Shop now'),
                           style: FilledButton.styleFrom(
                             backgroundColor: ink,
                             foregroundColor: Colors.white,
@@ -393,7 +445,6 @@ class _ProductFeature extends StatelessWidget {
                             textStyle: AppText.body.copyWith(
                                 fontSize: 13, fontWeight: FontWeight.w800),
                           ),
-                          child: const Text('View product'),
                         ),
                       ]),
                 ),

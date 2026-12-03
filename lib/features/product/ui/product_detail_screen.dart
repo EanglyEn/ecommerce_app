@@ -128,8 +128,32 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               child: SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                  child: cartButton,
+                  padding: const EdgeInsets.fromLTRB(20, 12, 16, 12),
+                  child: Row(
+                    children: [
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            quantity > 1 ? 'Total' : 'Price',
+                            style: AppText.label
+                                .copyWith(color: colors.muted, fontSize: 12),
+                          ),
+                          Text(
+                            '\$${(product.discountedPrice * (quantity == 0 ? 1 : quantity)).toStringAsFixed(2)}',
+                            style: AppText.body.copyWith(
+                                color: colors.ink,
+                                fontSize: 21,
+                                height: 1.15,
+                                fontWeight: FontWeight.w900),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: 18),
+                      Expanded(child: cartButton),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -208,16 +232,14 @@ class _CartButton extends StatelessWidget {
         foregroundColor: Colors.white,
         disabledBackgroundColor: colors.bg,
         disabledForegroundColor: colors.ink,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle:
             AppText.body.copyWith(fontWeight: FontWeight.w800, fontSize: 16),
       ),
       icon: Icon(
           quantity == 0 ? Icons.shopping_bag_outlined : Icons.check_rounded,
           size: 20),
-      label: Text(quantity == 0
-          ? 'Add to Cart'
-          : 'In Cart · \$${(product.discountedPrice * quantity).toStringAsFixed(2)}'),
+      label: Text(quantity == 0 ? 'Add to Cart' : 'In Cart ($quantity)'),
     );
   }
 }
@@ -304,15 +326,44 @@ class _ProductInfo extends StatelessWidget {
                     fontSize: 16,
                     decoration: TextDecoration.lineThrough),
               ),
-              Text(
-                '-${product.discountPercent}%',
-                style: AppText.label.copyWith(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFFF96AB)
-                        : AppColors.brandDark,
-                    fontSize: 14),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.brandDark,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  child: Text(
+                    'Save ${product.discountPercent}%',
+                    style: AppText.label
+                        .copyWith(color: Colors.white, fontSize: 12.5),
+                  ),
+                ),
               ),
             ],
+          ],
+        ),
+        const SizedBox(height: 18),
+        const Row(
+          children: [
+            Expanded(
+                child: _Perk(
+                    icon: Icons.local_shipping_outlined,
+                    title: 'Fast delivery',
+                    subtitle: '2–4 days')),
+            SizedBox(width: 8),
+            Expanded(
+                child: _Perk(
+                    icon: Icons.autorenew_rounded,
+                    title: 'Easy returns',
+                    subtitle: '30 days')),
+            SizedBox(width: 8),
+            Expanded(
+                child: _Perk(
+                    icon: Icons.verified_user_outlined,
+                    title: 'Secure pay',
+                    subtitle: 'Protected')),
           ],
         ),
         const SizedBox(height: 23),
@@ -345,6 +396,48 @@ class _ProductInfo extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _Perk extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _Perk(
+      {required this.icon, required this.title, required this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+      decoration: BoxDecoration(
+        color: colors.bg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: AppColors.brand),
+          const SizedBox(height: 6),
+          Text(title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.body.copyWith(
+                  color: colors.ink,
+                  fontSize: 12.5,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800)),
+          Text(subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.body
+                  .copyWith(color: colors.muted, fontSize: 11.5, height: 1.3)),
+        ],
+      ),
     );
   }
 }
