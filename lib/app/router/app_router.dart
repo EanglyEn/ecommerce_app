@@ -64,7 +64,8 @@ class AppRouter {
       // PRODUCT DETAIL
       // ============================================================
       case AppRoutes.productDetail:
-        final product = settings.arguments as Product;
+        final product = settings.arguments;
+        if (product is! Product) return _homeRoute();
 
         return MaterialPageRoute(
           builder: (_) => ProductDetailScreen(
@@ -76,7 +77,8 @@ class AppRouter {
       // SEE ALL PRODUCTS
       // ============================================================
       case AppRoutes.seeAll:
-        final args = settings.arguments as SeeAllArgs;
+        final args = settings.arguments;
+        if (args is! SeeAllArgs) return _homeRoute();
 
         return MaterialPageRoute(
           builder: (_) => SeeAllProductsScreen(
@@ -102,7 +104,8 @@ class AppRouter {
         );
 
       case AppRoutes.orderDetail:
-        final order = settings.arguments as Order;
+        final order = settings.arguments;
+        if (order is! Order) return _homeRoute();
         return MaterialPageRoute(
           builder: (_) => OrderDetailScreen(order: order),
         );
@@ -135,15 +138,37 @@ class AppRouter {
       // UNKNOWN ROUTE
       // ============================================================
       default:
-        return MaterialPageRoute(
-          builder: (_) => const Scaffold(
-            body: Center(
-              child: Text(
-                'Route not found',
-              ),
-            ),
-          ),
-        );
+        return _homeRoute();
     }
   }
+
+  static const _needsArguments = {
+    AppRoutes.productDetail,
+    AppRoutes.seeAll,
+    AppRoutes.orderDetail,
+  };
+
+  static const _knownRoutes = {
+    AppRoutes.auth,
+    AppRoutes.forgotPassword,
+    AppRoutes.payment,
+    AppRoutes.wishlist,
+    AppRoutes.orders,
+    AppRoutes.addresses,
+    AppRoutes.settings,
+    AppRoutes.notifications,
+  };
+
+  static List<Route<dynamic>> initialRoutes(String name) {
+    final home = _homeRoute();
+    if (_needsArguments.contains(name) || !_knownRoutes.contains(name)) {
+      return [home];
+    }
+    return [home, onGenerateRoute(RouteSettings(name: name))];
+  }
+
+  static Route _homeRoute() => MaterialPageRoute(
+        settings: const RouteSettings(name: AppRoutes.home),
+        builder: (_) => const MainShell(),
+      );
 }

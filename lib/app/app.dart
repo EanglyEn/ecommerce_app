@@ -49,6 +49,7 @@ class MyApp extends ConsumerWidget {
       ],
       initialRoute: AppRoutes.home,
       onGenerateRoute: AppRouter.onGenerateRoute,
+      onGenerateInitialRoutes: AppRouter.initialRoutes,
     );
   }
 }

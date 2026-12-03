@@ -1,6 +1,8 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:ecommerce_app/features/category/ui/category_screen.dart';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -52,6 +54,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     ];
 
     return Scaffold(
+      extendBody: true,
       backgroundColor: Colors.transparent,
       body: isDesktop
           ? Row(
@@ -361,28 +364,62 @@ class _MobileNavigationBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Material(
-      color: colors.surface,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: colors.line)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Row(
-            children: [
-              for (final (i, item) in _items.indexed)
-                Expanded(
-                  child: _MobileNavItem(
-                    icon: item.icon,
-                    activeIcon: item.activeIcon,
-                    label: item.label,
-                    selected: currentIndex == i,
-                    count: i == 2 ? cartCount : 0,
-                    onTap: () => onTap(i),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: dark ? 0.45 : 0.12),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(30),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                  child: Container(
+                    height: 64,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(
+                      color: colors.surface.withValues(alpha: 0.86),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(
+                          color: dark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : colors.line),
+                    ),
+                    child: Row(
+                      children: [
+                        for (final (i, item) in _items.indexed)
+                          Expanded(
+                            flex: currentIndex == i ? 5 : 3,
+                            child: _MobileNavItem(
+                              icon: item.icon,
+                              activeIcon: item.activeIcon,
+                              label: item.label,
+                              selected: currentIndex == i,
+                              count: i == 2 ? cartCount : 0,
+                              onTap: () => onTap(i),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-            ],
+              ),
+            ),
           ),
         ),
       ),
@@ -429,59 +466,65 @@ class _MobileNavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final accent = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.brand
-        : AppColors.brandDark;
-    final inactive = Color.lerp(colors.surface, colors.ink, 0.75)!;
+    final inactive = Color.lerp(colors.surface, colors.ink, 0.65)!;
 
     return Semantics(
       selected: selected,
       button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 64),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      width: 44,
-                      height: 27,
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? accent.withValues(alpha: 0.10)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                      child: Icon(
+      label: label,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: label,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 32,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              height: 44,
+              padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 0),
+              decoration: BoxDecoration(
+                color: selected ? AppColors.brandDark : Colors.transparent,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Icon(
                         selected ? activeIcon : icon,
-                        size: 22,
-                        color: selected ? accent : inactive,
+                        size: 23,
+                        color: selected ? Colors.white : inactive,
+                      ),
+                      if (count > 0)
+                        Positioned(
+                          right: -8,
+                          top: -6,
+                          child: _Badge(count: count),
+                        ),
+                    ],
+                  ),
+                  if (selected) ...[
+                    const SizedBox(width: 7),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                        softWrap: false,
+                        style: AppText.label.copyWith(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                    if (count > 0)
-                      Positioned(
-                          right: 0, top: -3, child: _Badge(count: count)),
                   ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: AppText.label.copyWith(
-                    fontSize: 12,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    color: selected ? accent : inactive,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/widgets/motion.dart';
 import 'package:ecommerce_app/features/cart/provider/cart_provider.dart';
 import 'package:ecommerce_app/features/product/model/product.dart';
 import 'package:ecommerce_app/features/wishlist/provider/wishlist_provider.dart';
@@ -28,7 +29,9 @@ class ProductCard extends ConsumerWidget {
 
     final textScaler = MediaQuery.textScalerOf(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return DecoratedBox(
+    return FadeSlideIn(
+        child: PressScale(
+            child: DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
         boxShadow: dark
@@ -214,7 +217,7 @@ class ProductCard extends ConsumerWidget {
           ),
         ),
       ),
-    );
+    )));
   }
 }
 

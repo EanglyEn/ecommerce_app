@@ -17,6 +17,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _passwordController = TextEditingController();
   bool _registering = false;
   bool _loading = false;
+  bool _hidePassword = true;
   String? _error;
 
   @override
@@ -81,23 +82,57 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Image.asset(
-                        'assets/branding/store-logo.png',
-                        width: 46,
-                        height: 46,
-                        excludeFromSemantics: true,
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.brand.withValues(alpha: 0.35),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Image.asset(
+                          'assets/branding/store-logo.png',
+                          width: 58,
+                          height: 58,
+                          excludeFromSemantics: true,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    Text(_registering ? 'Create your account' : 'Welcome back',
-                        style: AppText.heading
-                            .copyWith(fontSize: 28, color: colors.ink)),
-                    const SizedBox(height: 8),
-                    Text('Your demo account is stored on this device.',
-                        style: AppText.body.copyWith(color: colors.muted)),
                     const SizedBox(height: 28),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      child: Text(
+                          _registering ? 'Create your account' : 'Welcome back',
+                          key: ValueKey(_registering),
+                          style: AppText.heading.copyWith(
+                              fontSize: 30,
+                              height: 1.1,
+                              letterSpacing: -0.6,
+                              color: colors.ink)),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                        _registering
+                            ? 'Save your wishlist, cart and orders on this device.'
+                            : 'Sign in to see your orders and saved items.',
+                        style: AppText.body
+                            .copyWith(color: colors.muted, fontSize: 14)),
+                    const SizedBox(height: 24),
+                    _ModeSwitch(
+                      registering: _registering,
+                      onChanged: _loading
+                          ? null
+                          : (value) => setState(() {
+                                _registering = value;
+                                _error = null;
+                              }),
+                    ),
+                    const SizedBox(height: 20),
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
@@ -112,45 +147,163 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     const SizedBox(height: 14),
                     TextFormField(
                       controller: _passwordController,
-                      obscureText: true,
-                      decoration: const InputDecoration(
+                      obscureText: _hidePassword,
+                      decoration: InputDecoration(
                           labelText: 'Password',
-                          prefixIcon: Icon(Icons.lock_outline)),
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            tooltip: _hidePassword
+                                ? 'Show password'
+                                : 'Hide password',
+                            style: IconButton.styleFrom(
+                                backgroundColor: Colors.transparent),
+                            onPressed: () =>
+                                setState(() => _hidePassword = !_hidePassword),
+                            icon: Icon(_hidePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined),
+                          )),
                       validator: (value) => value == null || value.length < 6
                           ? 'Use at least 6 characters'
                           : null,
                     ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.redAccent.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                              color: Colors.redAccent.withValues(alpha: 0.35)),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.error_outline_rounded,
+                                size: 19, color: Colors.redAccent),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(_error!,
+                                  style: AppText.body.copyWith(
+                                      color: colors.ink, fontSize: 13)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 22),
                     SizedBox(
                         width: double.infinity,
-                        height: 52,
+                        height: 54,
                         child: ElevatedButton(
                             onPressed: _loading ? null : _submit,
-                            child: Text(_loading
-                                ? 'Please wait...'
-                                : _registering
+                            child: _loading
+                                ? const SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2.4, color: Colors.white))
+                                : Text(_registering
                                     ? 'Create account'
                                     : 'Sign in'))),
-                    if (_error != null)
-                      Text(_error!,
-                          style: TextStyle(
-                              color: Theme.of(context).colorScheme.error)),
-                    TextButton(
-                        onPressed: _loading
-                            ? null
-                            : () => setState(() {
-                                  _registering = !_registering;
-                                  _error = null;
-                                }),
-                        child: Text(_registering
-                            ? 'Already have an account? Sign in'
-                            : 'New here? Create an account')),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.lock_rounded, size: 14, color: colors.muted),
+                        const SizedBox(width: 6),
+                        Flexible(
+                            child: Text('Stored securely on this device only',
+                                style: AppText.body.copyWith(
+                                    color: colors.muted, fontSize: 12))),
+                      ],
+                    ),
                   ],
                 ),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.registering, required this.onChanged});
+
+  final bool registering;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    Widget option(String label, bool value) {
+      final selected = registering == value;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onChanged == null ? null : () => onChanged!(value),
+            child: Center(
+              child: AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 200),
+                style: AppText.body.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? colors.ink : colors.muted,
+                ),
+                child: Text(label),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: colors.line.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            alignment:
+                registering ? Alignment.centerRight : Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              option('Sign in', false),
+              option('Create account', true),
+            ],
+          ),
+        ],
       ),
     );
   }

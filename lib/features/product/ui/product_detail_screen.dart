@@ -105,15 +105,44 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     child: Material(
                       color: colors.surface,
                       shape: const CircleBorder(),
+                      elevation: 3,
+                      shadowColor: Colors.black.withValues(alpha: 0.25),
                       child: const BackButton(),
                     ),
                   ),
                   flexibleSpace: FlexibleSpaceBar(
-                    background: _ProductImage(product: product),
+                    background: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _ProductImage(product: product),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: -1,
+                          child: Container(
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: colors.surface,
+                              borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(30)),
+                            ),
+                            alignment: Alignment.center,
+                            child: Container(
+                              width: 40,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: colors.line,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
                   sliver: SliverToBoxAdapter(child: info),
                 ),
               ],

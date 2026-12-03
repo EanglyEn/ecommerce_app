@@ -63,54 +63,97 @@ class CartScreen extends ConsumerWidget {
                   ...cartItems.map(
                     (item) => Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: _CartItemCard(
-                        item: item,
-                        onIncrement: () {
-                          ref.read(cartControllerProvider).incrementQuantity(
-                                item.product.id,
-                              );
+                      child: Dismissible(
+                        key: ValueKey('cart-${item.product.id}'),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 24),
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.delete_outline_rounded,
+                                  color: Colors.white),
+                              SizedBox(width: 6),
+                              Text('Remove',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800)),
+                            ],
+                          ),
+                        ),
+                        onDismissed: (_) {
+                          final product = item.product;
+                          final quantity = item.quantity;
+                          final controller = ref.read(cartControllerProvider);
+                          controller.removeProduct(product.id);
+                          final messenger = ScaffoldMessenger.of(context);
+                          messenger.hideCurrentSnackBar();
+                          messenger.showSnackBar(SnackBar(
+                            content: Text('${product.name} removed'),
+                            action: SnackBarAction(
+                              label: 'Undo',
+                              textColor: AppColors.brand,
+                              onPressed: () => controller.addProduct(product,
+                                  quantity: quantity),
+                            ),
+                          ));
                         },
-                        onDecrement: () async {
-                          // -----------------------------------------------------
-                          // More than 1
-                          // -----------------------------------------------------
+                        child: _CartItemCard(
+                          item: item,
+                          onIncrement: () {
+                            ref.read(cartControllerProvider).incrementQuantity(
+                                  item.product.id,
+                                );
+                          },
+                          onDecrement: () async {
+                            // -----------------------------------------------------
+                            // More than 1
+                            // -----------------------------------------------------
 
-                          if (item.quantity > 1) {
-                            ref.read(cartControllerProvider).decrementQuantity(
+                            if (item.quantity > 1) {
+                              ref
+                                  .read(cartControllerProvider)
+                                  .decrementQuantity(
+                                    item.product.id,
+                                  );
+
+                              return;
+                            }
+
+                            // -----------------------------------------------------
+                            // Quantity == 1
+                            // Ask before removing
+                            // -----------------------------------------------------
+
+                            final shouldRemove = await AppDialog.showConfirm(
+                              context,
+                              title: 'Remove item?',
+                              message: 'This is the last item in your cart. '
+                                  'Do you want to remove "${item.product.name}"?',
+                              confirmText: 'Remove',
+                              cancelText: 'Keep',
+                              destructive: true,
+                            );
+
+                            if (!shouldRemove) return;
+
+                            ref.read(cartControllerProvider).removeProduct(
                                   item.product.id,
                                 );
 
-                            return;
-                          }
+                            if (!context.mounted) return;
 
-                          // -----------------------------------------------------
-                          // Quantity == 1
-                          // Ask before removing
-                          // -----------------------------------------------------
-
-                          final shouldRemove = await AppDialog.showConfirm(
-                            context,
-                            title: 'Remove item?',
-                            message: 'This is the last item in your cart. '
-                                'Do you want to remove "${item.product.name}"?',
-                            confirmText: 'Remove',
-                            cancelText: 'Keep',
-                            destructive: true,
-                          );
-
-                          if (!shouldRemove) return;
-
-                          ref.read(cartControllerProvider).removeProduct(
-                                item.product.id,
-                              );
-
-                          if (!context.mounted) return;
-
-                          AppSnackBar.success(
-                            context,
-                            'Item removed from your cart',
-                          );
-                        },
+                            AppSnackBar.success(
+                              context,
+                              'Item removed from your cart',
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),

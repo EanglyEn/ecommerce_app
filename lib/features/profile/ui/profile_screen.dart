@@ -97,7 +97,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               side,
               20,
               side,
-              30,
+              30 + MediaQuery.paddingOf(context).bottom,
             ),
             sliver: SliverList(
               delegate: SliverChildListDelegate(

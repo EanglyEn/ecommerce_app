@@ -283,7 +283,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             onButtonPressed: filtering ? _clearFilters : null))
                   else
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(edge, 0, edge, 24),
+                      padding: EdgeInsets.fromLTRB(
+                          edge, 0, edge, 24 + MediaQuery.paddingOf(context).bottom),
                       sliver: SliverGrid(
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: columns,
