@@ -6,11 +6,14 @@
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
-      "flutterMode": "debug",
-      "toolArgs": [
-        "-d",
-        "android"
-      ]
+      "flutterMode": "debug"
+    },
+    {
+      "name": "Android app (release)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "flutterMode": "release"
     },
     {
       "name": "Chrome web",
@@ -18,21 +21,29 @@
       "request": "launch",
       "program": "lib/main.dart",
       "flutterMode": "debug",
-      "toolArgs": [
-        "-d",
-        "chrome"
-      ]
+      "deviceId": "chrome"
+    },
+    {
+      "name": "Chrome web (release)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "flutterMode": "release",
+      "deviceId": "chrome"
     },
     {
       "name": "iOS app",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
-      "flutterMode": "debug",
-      "toolArgs": [
-        "-d",
-        "ios"
-      ]
+      "flutterMode": "debug"
+    },
+    {
+      "name": "iOS app (release)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "flutterMode": "release"
     }
   ]
 }

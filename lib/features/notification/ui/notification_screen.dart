@@ -69,7 +69,7 @@ class NotificationScreen extends ConsumerWidget {
                     GestureDetector(
                       onTap: () {
                         ref
-                            .read(notificationProvider.notifier)
+                            .read(notificationControllerProvider)
                             .markAllAsRead();
                       },
                       behavior: HitTestBehavior.opaque,
@@ -165,7 +165,7 @@ class NotificationScreen extends ConsumerWidget {
                       onTap: () {
                         ref
                             .read(
-                              notificationProvider.notifier,
+                              notificationControllerProvider,
                             )
                             .markAsRead(notification.id);
 
@@ -192,7 +192,7 @@ class NotificationScreen extends ConsumerWidget {
                       onDelete: () {
                         ref
                             .read(
-                              notificationProvider.notifier,
+                              notificationControllerProvider,
                             )
                             .removeNotification(
                               notification.id,

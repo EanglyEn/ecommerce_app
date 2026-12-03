@@ -22,17 +22,15 @@ class AppShare {
   }
 
   static Future<void> image({
-    required String imageUrl,
+    required String assetPath,
     required String text,
     String? subject,
     String? fileName,
   }) async {
     try {
-      final response = await NetworkAssetBundle(
-        Uri.parse(imageUrl),
-      ).load(imageUrl);
+      final response = await rootBundle.load(assetPath);
 
-      final imageBytes = response.buffer.asUint8List();
+      final imageBytes = response.buffer.asUint8List(response.offsetInBytes, response.lengthInBytes);
 
       final file = XFile.fromData(
         imageBytes,
@@ -54,7 +52,7 @@ class AppShare {
   }
 
   static Future<void> imageWithDetails({
-    required String imageUrl,
+    required String assetPath,
     required String title,
     String? description,
     String? subject,
@@ -67,7 +65,7 @@ class AppShare {
     ].join('\n\n');
 
     await image(
-      imageUrl: imageUrl,
+      assetPath: assetPath,
       text: message,
       subject: subject ?? title,
       fileName: fileName,

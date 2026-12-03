@@ -12,5 +12,23 @@
   "chooseLanguage": "Choose language",
   "account": "ACCOUNT",
   "changePassword": "Change password",
-  "deleteAccount": "Delete account"
+  "deleteAccount": "Delete account",
+  "accountDeleted": "Local account deleted.",
+  "passwordChanged": "Password changed.",
+  "currentPassword": "Current password",
+  "newPassword": "New password",
+  "confirmNewPassword": "Confirm new password",
+  "enterPassword": "Enter your current password.",
+  "passwordTooShort": "Use at least 6 characters.",
+  "passwordMismatch": "The new passwords do not match.",
+  "incorrectPassword": "The current password is incorrect.",
+  "accountSaveFailed": "Could not finish the change. Reopen the app and try again.",
+  "deleteAccountPrompt": "Permanently delete {email} and its saved addresses, orders, and notifications from this device?",
+  "@deleteAccountPrompt": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  }
 }

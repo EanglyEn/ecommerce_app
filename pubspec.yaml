@@ -15,15 +15,14 @@ dependencies:
 
   flutter_riverpod: ^2.5.1
   cupertino_icons: ^1.0.6
-  google_fonts: ^6.2.1
-  geolocator: ^14.0.3
-  geocoding: ^5.0.0
   image_picker: ^1.2.3
   share_plus: ^13.3.0
   shimmer: ^3.0.0
   shared_preferences: ^2.5.5
+  cryptography: ^2.9.0
   liquid_glass_easy: 4.2.0
   http: ^1.2.2
+  intl: any
 
 dev_dependencies:
   flutter_test:
@@ -33,3 +32,23 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  assets:
+    - assets/branding/store-logo.png
+    - assets/store/
+    - assets/fonts/Baloo2-LICENSE.txt
+    - assets/fonts/Nunito-LICENSE.txt
+    - assets/fonts/Roboto-LICENSE.txt
+    - assets/fonts/NotoSansKhmer-LICENSE.txt
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+    - family: Noto Sans Khmer
+      fonts:
+        - asset: assets/fonts/NotoSansKhmer.ttf
+    - family: Baloo 2
+      fonts:
+        - asset: assets/fonts/Baloo2.ttf
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito.ttf

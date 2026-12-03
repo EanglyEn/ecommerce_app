@@ -49,4 +49,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccount => 'Delete account';
+
+  @override
+  String get accountDeleted => 'Local account deleted.';
+
+  @override
+  String get passwordChanged => 'Password changed.';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get confirmNewPassword => 'Confirm new password';
+
+  @override
+  String get enterPassword => 'Enter your current password.';
+
+  @override
+  String get passwordTooShort => 'Use at least 6 characters.';
+
+  @override
+  String get passwordMismatch => 'The new passwords do not match.';
+
+  @override
+  String get incorrectPassword => 'The current password is incorrect.';
+
+  @override
+  String get accountSaveFailed => 'Could not finish the change. Reopen the app and try again.';
+
+  @override
+  String deleteAccountPrompt(String email) {
+    return 'Permanently delete $email and its saved addresses, orders, and notifications from this device?';
+  }
 }

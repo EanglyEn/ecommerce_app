@@ -59,7 +59,7 @@ class CartScreen extends ConsumerWidget {
 
                       onIncrement: () {
                         ref
-                            .read(cartProvider.notifier)
+                            .read(cartControllerProvider)
                             .incrementQuantity(
                               item.product.id,
                             );
@@ -72,7 +72,7 @@ class CartScreen extends ConsumerWidget {
 
                         if (item.quantity > 1) {
                           ref
-                              .read(cartProvider.notifier)
+                              .read(cartControllerProvider)
                               .decrementQuantity(
                                 item.product.id,
                               );
@@ -100,7 +100,7 @@ class CartScreen extends ConsumerWidget {
                         if (!shouldRemove) return;
 
                         ref
-                            .read(cartProvider.notifier)
+                            .read(cartControllerProvider)
                             .removeProduct(
                               item.product.id,
                             );
@@ -149,11 +149,11 @@ class CartScreen extends ConsumerWidget {
   ) async {
     final shouldCheckout = await AppDialog.showConfirm(
       context,
-      title: 'Place order?',
+      title: 'Continue to demo checkout?',
       message:
           'Your total is \$${total.toStringAsFixed(2)}. '
-          'Would you like to place this order?',
-      confirmText: 'Place Order',
+          'You can save a simulated order on this device.',
+      confirmText: 'Continue',
       cancelText: 'Cancel',
     );
 
@@ -309,8 +309,8 @@ class _CartItemCard extends StatelessWidget {
               width: 82,
               height: 82,
               color: AppColors.of(context).bg,
-              child: Image.network(
-                product.imageUrl,
+              child: Image.asset(
+                product.imageAsset,
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) {
                   return Center(

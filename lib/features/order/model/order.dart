@@ -1,5 +1,7 @@
 import 'package:ecommerce_app/features/product/model/product.dart';
 
+import 'package:ecommerce_app/features/payment/model/payment_method.dart';
+
 enum OrderStatus { processing, shipped, delivered, cancelled }
 
 class OrderItem {
@@ -30,6 +32,7 @@ class Order {
   final OrderStatus status;
   final List<OrderItem> items;
   final double total;
+  final PaymentMethod? paymentMethod;
 
   const Order({
     required this.id,
@@ -37,6 +40,7 @@ class Order {
     required this.status,
     required this.items,
     required this.total,
+    this.paymentMethod,
   });
 
   Map<String, dynamic> toJson() => {
@@ -45,6 +49,7 @@ class Order {
         'status': status.name,
         'items': items.map((item) => item.toJson()).toList(),
         'total': total,
+        if (paymentMethod != null) 'paymentMethod': paymentMethod!.name,
       };
 
   factory Order.fromJson(Map<String, dynamic> json) => Order(
@@ -59,5 +64,8 @@ class Order {
             )
             .toList(),
         total: (json['total'] as num).toDouble(),
+        paymentMethod: json['paymentMethod'] == null
+            ? null
+            : PaymentMethod.values.byName(json['paymentMethod'] as String),
       );
 }

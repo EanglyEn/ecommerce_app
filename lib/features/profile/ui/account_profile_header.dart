@@ -60,7 +60,7 @@ class AccountProfileHeader extends StatelessWidget {
               fit: BoxFit.cover,
             )
           else if (coverImage.isNotEmpty)
-            Image.network(
+            Image.asset(
               coverImage,
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) {
@@ -269,7 +269,7 @@ class _Avatar extends StatelessWidget {
                     fit: BoxFit.cover,
                   )
                 : image.isNotEmpty
-                ? Image.network(
+                ? Image.asset(
                     image,
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) {

@@ -1,75 +1,48 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'dart:async';
-
+import 'package:ecommerce_app/core/storage/shopping_store.dart';
 import 'package:ecommerce_app/features/product/model/product.dart';
-import 'package:ecommerce_app/core/storage/app_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class CartNotifier extends StateNotifier<List<CartItem>> {
-  CartNotifier() : super([]) {
-    _restore();
-  }
-
-  Future<void> _restore() async {
-    state = await AppStorage.loadCart();
-  }
-
-  void _persist() {
-    unawaited(AppStorage.saveCart(state));
-  }
-
-  void addProduct(Product product, {int quantity = 1}) {
-    final index = state.indexWhere((item) => item.product.id == product.id);
-    if (index >= 0) {
-      final updated = [...state];
-      updated[index] = updated[index].copyWith(
-        quantity: updated[index].quantity + quantity,
-      );
-      state = updated;
-    } else {
-      state = [...state, CartItem(product: product, quantity: quantity)];
-    }
-    _persist();
-  }
-
-  void removeProduct(String productId) {
-    state = state.where((item) => item.product.id != productId).toList();
-    _persist();
-  }
-
-  void incrementQuantity(String productId) {
-    state = [
-      for (final item in state)
-        if (item.product.id == productId)
-          item.copyWith(quantity: item.quantity + 1)
-        else
-          item,
-    ];
-    _persist();
-  }
-
-  void decrementQuantity(String productId) {
-    final index = state.indexWhere((item) => item.product.id == productId);
-    if (index < 0) return;
-    final item = state[index];
-    if (item.quantity <= 1) {
-      removeProduct(productId);
-    } else {
-      final updated = [...state];
-      updated[index] = item.copyWith(quantity: item.quantity - 1);
-      state = updated;
-    }
-    _persist();
-  }
-
-  void clearCart() {
-    state = [];
-    _persist();
-  }
-}
-
-final cartProvider = StateNotifierProvider<CartNotifier, List<CartItem>>(
-  (ref) => CartNotifier(),
+final cartProvider = Provider<List<CartItem>>(
+  (ref) => ref.watch(shoppingStoreProvider.select((data) => data.cart)),
 );
+
+final cartControllerProvider = Provider<CartController>(
+  (ref) => CartController(ref.watch(shoppingStoreProvider.notifier)),
+);
+
+class CartController {
+  final ShoppingStore _store;
+
+  const CartController(this._store);
+
+  Future<void> _edit(List<CartItem> Function(List<CartItem>) change) =>
+      _store.update((data) => data.copyWith(cart: change(data.cart)));
+
+  Future<void> addProduct(Product product, {int quantity = 1}) {
+    if (quantity < 1) throw ArgumentError.value(quantity, 'quantity');
+    return _edit((cart) {
+      if (!cart.any((item) => item.product.id == product.id)) {
+        return [...cart, CartItem(product: product, quantity: quantity)];
+      }
+      return _adjustQuantity(cart, product.id, quantity);
+    });
+  }
+
+  List<CartItem> _adjustQuantity(List<CartItem> cart, String id, int delta) => [
+        for (final item in cart)
+          if (item.product.id != id)
+            item
+          else if (item.quantity + delta > 0)
+            item.copyWith(quantity: item.quantity + delta),
+      ];
+
+  Future<void> incrementQuantity(String id) =>
+      _edit((cart) => _adjustQuantity(cart, id, 1));
+  Future<void> decrementQuantity(String id) =>
+      _edit((cart) => _adjustQuantity(cart, id, -1));
+  Future<void> removeProduct(String id) =>
+      _edit((cart) => cart.where((item) => item.product.id != id).toList());
+}
 
 final cartTotalProvider = Provider<double>((ref) {
   final items = ref.watch(cartProvider);

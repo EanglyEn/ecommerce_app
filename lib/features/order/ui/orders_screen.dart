@@ -24,19 +24,6 @@ class OrdersScreen extends ConsumerWidget {
     }
   }
 
-  String _statusLabel(OrderStatus status) {
-    switch (status) {
-      case OrderStatus.processing:
-        return 'Processing';
-      case OrderStatus.shipped:
-        return 'Shipped';
-      case OrderStatus.delivered:
-        return 'Delivered';
-      case OrderStatus.cancelled:
-        return 'Cancelled';
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final orders = ref.watch(orderProvider);
@@ -53,7 +40,7 @@ class OrdersScreen extends ConsumerWidget {
                   const AppBackButton(),
                   const SizedBox(width: 12),
                   Text(
-                    'My Orders',
+                    'My demo orders',
                     style: AppText.heading.copyWith(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -127,7 +114,7 @@ class OrdersScreen extends ConsumerWidget {
                                         borderRadius: BorderRadius.circular(20),
                                       ),
                                       child: Text(
-                                        _statusLabel(order.status),
+                                        'Demo',
                                         style: AppText.label.copyWith(
                                           color: _statusColor(order.status),
                                           fontSize: 10,

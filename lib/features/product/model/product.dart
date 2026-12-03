@@ -19,6 +19,14 @@ class Product {
     this.discountPercent = 0,
   });
 
+  // Older carts and orders store the original catalog photo URL.
+  String get imageAsset {
+    if (imageUrl.startsWith('assets/')) return imageUrl;
+    final parts = Uri.tryParse(imageUrl)?.pathSegments;
+    final filename = parts == null || parts.isEmpty ? 'unknown' : parts.last;
+    return 'assets/store/$filename.jpg';
+  }
+
   bool get hasDiscount => discountPercent > 0;
 
   double get discountedPrice =>

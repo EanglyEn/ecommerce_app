@@ -1,33 +1,28 @@
 import 'package:flutter/material.dart';
 
 import 'package:ecommerce_app/app/theme/theme.dart';
-import 'package:ecommerce_app/features/address/model/address.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ecommerce_app/app/router/app_router.dart';
+import 'package:ecommerce_app/features/auth/provider/auth_provider.dart';
+import 'package:ecommerce_app/features/address/provider/address_provider.dart';
+import 'add_address_dialog.dart';
 import 'package:ecommerce_app/core/widgets/app_back_button.dart';
 
-class AddressesScreen extends StatefulWidget {
+class AddressesScreen extends ConsumerWidget {
   const AddressesScreen({super.key});
 
-  @override
-  State<AddressesScreen> createState() => _AddressesScreenState();
-}
-
-class _AddressesScreenState extends State<AddressesScreen> {
-  final List<Address> _addresses = const [
-    Address(
-      id: '1',
-      label: 'Home',
-      fullAddress: 'Street 271, Phnom Penh, Cambodia',
-      isDefault: true,
-    ),
-    Address(
-      id: '2',
-      label: 'Office',
-      fullAddress: 'Norodom Blvd, Phnom Penh, Cambodia',
-    ),
-  ];
+  Future<void> _add(BuildContext context, WidgetRef ref) async {
+    if (ref.read(authProvider) == null) {
+      final signedIn = await Navigator.of(context).pushNamed(AppRoutes.auth);
+      if (signedIn != true || !context.mounted) return;
+    }
+    await showDialog<void>(
+        context: context, builder: (_) => const AddAddressDialog());
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final addresses = ref.watch(addressListProvider);
     final colors = AppColors.of(context);
 
     return Scaffold(
@@ -53,7 +48,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
               ),
             ),
             Expanded(
-              child: _addresses.isEmpty
+              child: addresses.isEmpty
                   ? Center(
                       child: Text(
                         'No addresses saved',
@@ -62,10 +57,10 @@ class _AddressesScreenState extends State<AddressesScreen> {
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
-                      itemCount: _addresses.length,
+                      itemCount: addresses.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
                       itemBuilder: (context, index) {
-                        final address = _addresses[index];
+                        final address = addresses[index];
 
                         return Container(
                           padding: const EdgeInsets.all(14),
@@ -100,24 +95,23 @@ class _AddressesScreenState extends State<AddressesScreen> {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
                                       children: [
-                                        Text(
+                                        Flexible(
+                                            child: Text(
                                           address.label,
                                           style: AppText.body.copyWith(
                                             color: colors.ink,
                                             fontWeight: FontWeight.w700,
                                             fontSize: 13,
                                           ),
-                                        ),
+                                        )),
                                         if (address.isDefault) ...[
                                           const SizedBox(width: 6),
                                           Container(
-                                            padding:
-                                                const EdgeInsets.symmetric(
+                                            padding: const EdgeInsets.symmetric(
                                               horizontal: 7,
                                               vertical: 2,
                                             ),
@@ -150,10 +144,6 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                   ],
                                 ),
                               ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: colors.muted,
-                              ),
                             ],
                           ),
                         );
@@ -173,7 +163,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  onPressed: () {},
+                  onPressed: () => _add(context, ref),
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('Add new address'),
                 ),

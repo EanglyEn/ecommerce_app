@@ -1,10 +1,6 @@
 // ignore_for_file: deprecated_member_use
 
-import 'dart:ui';
-
 import 'package:ecommerce_app/features/category/ui/category_screen.dart';
-import 'package:ecommerce_app/core/widgets/liquid_glass_style_effect.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -46,8 +42,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       context,
     ).width;
 
-    // Web always gets desktop.
-    final isDesktop = kIsWeb || width >= 1024;
+    final isDesktop = width >= 1024;
 
     final screens = [
       const HomeScreen(),
@@ -93,7 +88,7 @@ class _MainShellState extends ConsumerState<MainShell> {
             ),
       bottomNavigationBar: isDesktop
           ? null
-          : _FloatingNavigationBar(
+          : _MobileNavigationBar(
               currentIndex: _index,
               cartCount: cartCount,
               onTap: _goTo,
@@ -149,28 +144,13 @@ class _DesktopSidebar extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppColors.brand,
-                          AppColors.brand.withOpacity(
-                            0.75,
-                          ),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(
-                        14,
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.shopping_bag_rounded,
-                      color: Colors.white,
-                      size: 22,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.asset(
+                      'assets/branding/store-logo.png',
+                      width: 44,
+                      height: 44,
+                      excludeFromSemantics: true,
                     ),
                   ),
                   const SizedBox(
@@ -367,335 +347,142 @@ class _DesktopNavItem extends StatelessWidget {
   }
 }
 
-// =============================================================================
-// MOBILE GLASS NAV
-// =============================================================================
-
-class _FloatingNavigationBar
-    extends StatelessWidget {
-  final int currentIndex;
-  final int cartCount;
-  final ValueChanged<int> onTap;
-
-  const _FloatingNavigationBar({
+class _MobileNavigationBar extends StatelessWidget {
+  const _MobileNavigationBar({
     required this.currentIndex,
     required this.cartCount,
     required this.onTap,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final width =
-        MediaQuery.sizeOf(context).width;
-
-    final horizontalPadding =
-        width < 600 ? 12.0 : 24.0;
-
-    final bottomPadding =
-        width < 600 ? 12.0 : 20.0;
-
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          horizontalPadding,
-          0,
-          horizontalPadding,
-          bottomPadding,
-        ),
-        child: _NavigationCapsule(
-          currentIndex: currentIndex,
-          cartCount: cartCount,
-          onTap: onTap,
-        ),
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// GLASS CAPSULE
-// =============================================================================
-
-class _NavigationCapsule
-    extends StatelessWidget {
   final int currentIndex;
   final int cartCount;
   final ValueChanged<int> onTap;
 
-  const _NavigationCapsule({
-    required this.currentIndex,
-    required this.cartCount,
-    required this.onTap,
-  });
-
-  static const double height = 65;
-
   @override
   Widget build(BuildContext context) {
-    return LiquidGlassStyleEffect(
-      radius: 40,
-      blur: 25,
-      child: SizedBox(
-        height: height,
-        child: LayoutBuilder(
-          builder: (
-            context,
-            constraints,
-          ) {
-            final itemWidth =
-                constraints.maxWidth / 4;
-
-            return Stack(
-              children: [
-                // =========================================================
-                // ACTIVE GLASS PILL
-                // =========================================================
-
-                AnimatedPositioned(
-                  duration: const Duration(
-                    milliseconds: 500,
-                  ),
-                  curve: Curves.easeOutCubic,
-                  left:
-                      itemWidth * currentIndex,
-                  top: 5,
-                  width: itemWidth,
-                  height: height - 10,
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(
-                      horizontal: 4,
-                    ),
-                    child: ClipRRect(
-                      borderRadius:
-                          BorderRadius.circular(35),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(
-                          sigmaX: 8,
-                          sigmaY: 8,
-                        ),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius:
-                                BorderRadius.circular(
-                              35,
-                            ),
-
-                            // Same active glass
-                            // from your original MainShell.
-                            gradient:
-                                LinearGradient(
-                              begin:
-                                  Alignment.topCenter,
-                              end:
-                                  Alignment.bottomCenter,
-                              colors: [
-                                Colors.white
-                                    .withOpacity(
-                                  0.18,
-                                ),
-                                Colors.white
-                                    .withOpacity(
-                                  0.08,
-                                ),
-                                Colors.white
-                                    .withOpacity(
-                                  0.04,
-                                ),
-                              ],
-                            ),
-
-                            border:
-                                Border.all(
-                              color: Colors.white
-                                  .withOpacity(
-                                0.14,
-                              ),
-                            ),
-
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.white
-                                    .withOpacity(
-                                  0.05,
-                                ),
-                                blurRadius: 10,
-                                spreadRadius: 1,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+    final colors = AppColors.of(context);
+    return Material(
+      color: colors.surface,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: colors.line)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Row(
+            children: [
+              for (final (i, item) in _items.indexed)
+                Expanded(
+                  child: _MobileNavItem(
+                    icon: item.icon,
+                    activeIcon: item.activeIcon,
+                    label: item.label,
+                    selected: currentIndex == i,
+                    count: i == 2 ? cartCount : 0,
+                    onTap: () => onTap(i),
                   ),
                 ),
-
-                // =========================================================
-                // NAV ITEMS
-                // =========================================================
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: _FloatingNavItem(
-                        icon:
-                            Icons.home_rounded,
-                        label: 'Home',
-                        selected:
-                            currentIndex == 0,
-                        onTap: () => onTap(0),
-                      ),
-                    ),
-
-                    Expanded(
-                      child: _FloatingNavItem(
-                        icon:
-                            Icons.explore_rounded,
-                        label: 'Explore',
-                        selected:
-                            currentIndex == 1,
-                        onTap: () => onTap(1),
-                      ),
-                    ),
-
-                    Expanded(
-                      child: _FloatingNavItem(
-                        icon: Icons
-                            .shopping_bag_rounded,
-                        label: 'Cart',
-                        selected:
-                            currentIndex == 2,
-                        badgeCount:
-                            cartCount,
-                        onTap: () => onTap(2),
-                      ),
-                    ),
-
-                    Expanded(
-                      child: _FloatingNavItem(
-                        icon:
-                            Icons.person_rounded,
-                        label: 'Account',
-                        selected:
-                            currentIndex == 3,
-                        onTap: () => onTap(3),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            );
-          },
+            ],
+          ),
         ),
       ),
     );
   }
+
+  static const _items = [
+    (icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
+    (
+      icon: Icons.explore_outlined,
+      activeIcon: Icons.explore_rounded,
+      label: 'Explore',
+    ),
+    (
+      icon: Icons.shopping_bag_outlined,
+      activeIcon: Icons.shopping_bag_rounded,
+      label: 'Cart',
+    ),
+    (
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      label: 'Account',
+    ),
+  ];
 }
 
-// =============================================================================
-// FLOATING NAV ITEM
-// =============================================================================
-
-class _FloatingNavItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final int badgeCount;
-
-  const _FloatingNavItem({
+class _MobileNavItem extends StatelessWidget {
+  const _MobileNavItem({
     required this.icon,
+    required this.activeIcon,
     required this.label,
     required this.selected,
+    required this.count,
     required this.onTap,
-    this.badgeCount = 0,
   });
 
-  @override
-  Widget build(
-    BuildContext context,
-  ) {
-    final color = selected
-        ? AppColors.brand
-        : Colors.white.withOpacity(
-            0.90,
-          );
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool selected;
+  final int count;
+  final VoidCallback onTap;
 
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        height: _NavigationCapsule.height,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              TweenAnimationBuilder<double>(
-                key: ValueKey(
-                  selected,
-                ),
-                tween: Tween<double>(
-                  begin: selected ? 0.75 : 1.0,
-                  end: 1.0,
-                ),
-                duration: const Duration(
-                  milliseconds: 350,
-                ),
-                curve: Curves.easeOutBack,
-                builder: (
-                  context,
-                  value,
-                  child,
-                ) {
-                  return Transform.translate(
-                    offset: Offset(
-                      0,
-                      selected ? -1.5 : 0,
-                    ),
-                    child: Transform.scale(
-                      scale: selected ? value : 1,
-                      child: child,
-                    ),
-                  );
-                },
-                child: Stack(
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final accent = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.brand
+        : AppColors.brandDark;
+    final inactive = Color.lerp(colors.surface, colors.ink, 0.75)!;
+
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Icon(
-                      icon,
-                      size: 25,
-                      color: color,
-                    ),
-                    if (badgeCount > 0)
-                      Positioned(
-                        right: -7,
-                        top: -6,
-                        child: _Badge(
-                          count: badgeCount,
-                        ),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      width: 44,
+                      height: 27,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? accent.withValues(alpha: 0.10)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(11),
                       ),
+                      child: Icon(
+                        selected ? activeIcon : icon,
+                        size: 22,
+                        color: selected ? accent : inactive,
+                      ),
+                    ),
+                    if (count > 0)
+                      Positioned(
+                          right: 0, top: -3, child: _Badge(count: count)),
                   ],
                 ),
-              ),
-              const SizedBox(
-                height: 3,
-              ),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(
-                  milliseconds: 250,
-                ),
-                style: TextStyle(
-                  color: color,
-                  fontSize: 10,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                ),
-                child: Text(
+                const SizedBox(height: 2),
+                Text(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: AppText.label.copyWith(
+                    fontSize: 12,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? accent : inactive,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

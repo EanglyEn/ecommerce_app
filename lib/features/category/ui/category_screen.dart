@@ -49,8 +49,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final Product? product = await showSearch<Product?>(
       context: context,
       delegate: _ExploreSearchDelegate(
-        products: ref.read(apiProductListProvider).valueOrNull ??
-          const <Product>[],
+        products: ref.read(productListProvider),
       ),
     );
 
@@ -63,15 +62,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final productsState = ref.watch(apiProductListProvider);
-    final products = productsState.valueOrNull ?? const <Product>[];
-
-    if (productsState.isLoading) {
-      return const Scaffold(
-        backgroundColor: Colors.black,
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
+    final products = ref.watch(productListProvider);
 
     if (products.isEmpty) {
       return const Scaffold(
@@ -218,33 +209,11 @@ class _ExploreProductPage extends StatelessWidget {
             onTap: onOpenProduct,
             child: Hero(
               tag: 'product-image-${product.id}',
-              child: Image.network(
-                product.imageUrl,
+              child: Image.asset(
+                product.imageAsset,
                 fit: BoxFit.cover,
                 width: double.infinity,
                 height: double.infinity,
-                loadingBuilder: (
-                  context,
-                  child,
-                  progress,
-                ) {
-                  if (progress == null) {
-                    return child;
-                  }
-
-                  return Container(
-                    color: Colors.black,
-                    alignment: Alignment.center,
-                    child: const SizedBox(
-                      width: 28,
-                      height: 28,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    ),
-                  );
-                },
                 errorBuilder: (
                   context,
                   error,
@@ -529,7 +498,7 @@ class _ExploreActions extends ConsumerWidget {
           label: 'Share',
           onTap: () {
             AppShare.imageWithDetails(
-              imageUrl: product.imageUrl,
+              assetPath: product.imageAsset,
               title: product.name,
               description: product.description,
               subject: product.name,
@@ -800,35 +769,11 @@ class _SearchProductTile extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.network(
-                product.imageUrl,
+              child: Image.asset(
+                product.imageAsset,
                 width: 64,
                 height: 64,
                 fit: BoxFit.cover,
-                loadingBuilder: (
-                  context,
-                  child,
-                  progress,
-                ) {
-                  if (progress == null) {
-                    return child;
-                  }
-
-                  return Container(
-                    width: 64,
-                    height: 64,
-                    color: Colors.white10,
-                    alignment: Alignment.center,
-                    child: const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    ),
-                  );
-                },
                 errorBuilder: (
                   context,
                   error,

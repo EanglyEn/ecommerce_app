@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ecommerce_app/app/router/app_router.dart';
 import 'package:ecommerce_app/app/theme/theme.dart';
 import '../provider/auth_provider.dart';
 
@@ -18,6 +17,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _passwordController = TextEditingController();
   bool _registering = false;
   bool _loading = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -27,25 +27,41 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _loading = true);
+    if (_loading || !_formKey.currentState!.validate()) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
 
     final notifier = ref.read(authProvider.notifier);
-    final success = _registering
-        ? await notifier.register(
-            name: _emailController.text.split('@').first,
-            email: _emailController.text,
-            password: _passwordController.text,
-          )
-        : await notifier.signIn(
-            email: _emailController.text,
-            password: _passwordController.text,
-          );
+    try {
+      final success = _registering
+          ? await notifier.register(
+              name: _emailController.text.split('@').first,
+              email: _emailController.text,
+              password: _passwordController.text,
+            )
+          : await notifier.signIn(
+              email: _emailController.text,
+              password: _passwordController.text,
+            );
 
-    if (!mounted) return;
-    setState(() => _loading = false);
-    if (!success) return;
-    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
+      if (!mounted) return;
+      if (success) {
+        Navigator.of(context).pop(true);
+      } else {
+        setState(() => _error = _registering
+            ? 'An account with this email already exists on this device.'
+            : 'The email or password does not match a local account.');
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+            () => _error = 'Could not open local account storage. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -53,6 +69,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final colors = AppColors.of(context);
     return Scaffold(
       backgroundColor: colors.bg,
+      appBar: AppBar(),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -64,30 +81,70 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.shopping_bag_rounded, color: AppColors.brand, size: 46),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.asset(
+                        'assets/branding/store-logo.png',
+                        width: 46,
+                        height: 46,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
                     const SizedBox(height: 24),
-                    Text(_registering ? 'Create your account' : 'Welcome back', style: AppText.heading.copyWith(fontSize: 28, color: colors.ink)),
+                    Text(_registering ? 'Create your account' : 'Welcome back',
+                        style: AppText.heading
+                            .copyWith(fontSize: 28, color: colors.ink)),
                     const SizedBox(height: 8),
-                    Text(_registering ? 'Start shopping with Eangly Store.' : 'Sign in to continue shopping.', style: AppText.body.copyWith(color: colors.muted)),
+                    Text('Your demo account is stored on this device.',
+                        style: AppText.body.copyWith(color: colors.muted)),
                     const SizedBox(height: 28),
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email_outlined)),
-                      validator: (value) => value == null || !value.contains('@') ? 'Enter a valid email' : null,
+                      decoration: const InputDecoration(
+                          labelText: 'Email',
+                          prefixIcon: Icon(Icons.email_outlined)),
+                      validator: (value) =>
+                          value == null || !value.contains('@')
+                              ? 'Enter a valid email'
+                              : null,
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
                       controller: _passwordController,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Password', prefixIcon: Icon(Icons.lock_outline)),
-                      validator: (value) => value == null || value.length < 6 ? 'Use at least 6 characters' : null,
+                      decoration: const InputDecoration(
+                          labelText: 'Password',
+                          prefixIcon: Icon(Icons.lock_outline)),
+                      validator: (value) => value == null || value.length < 6
+                          ? 'Use at least 6 characters'
+                          : null,
                     ),
                     const SizedBox(height: 22),
-                    SizedBox(width: double.infinity, height: 52, child: ElevatedButton(onPressed: _loading ? null : _submit, child: Text(_loading ? 'Please wait...' : _registering ? 'Create account' : 'Sign in'))),
-                    if (!_registering)
-                      Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => Navigator.of(context).pushNamed(AppRoutes.forgotPassword), child: const Text('Forgot password?'))),
-                    TextButton(onPressed: () => setState(() => _registering = !_registering), child: Text(_registering ? 'Already have an account? Sign in' : 'New here? Create an account')),
+                    SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton(
+                            onPressed: _loading ? null : _submit,
+                            child: Text(_loading
+                                ? 'Please wait...'
+                                : _registering
+                                    ? 'Create account'
+                                    : 'Sign in'))),
+                    if (_error != null)
+                      Text(_error!,
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.error)),
+                    TextButton(
+                        onPressed: _loading
+                            ? null
+                            : () => setState(() {
+                                  _registering = !_registering;
+                                  _error = null;
+                                }),
+                        child: Text(_registering
+                            ? 'Already have an account? Sign in'
+                            : 'New here? Create an account')),
                   ],
                 ),
               ),
@@ -104,18 +161,14 @@ class ForgotPasswordScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = TextEditingController();
     return Scaffold(
       appBar: AppBar(title: const Text('Reset password')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
+      body: const Padding(
+        padding: EdgeInsets.all(24),
         child: Column(
           children: [
-            Text('Enter your email and we will send reset instructions.', style: AppText.body),
-            const SizedBox(height: 22),
-            TextField(controller: controller, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email_outlined))),
-            const SizedBox(height: 18),
-            SizedBox(width: double.infinity, height: 52, child: ElevatedButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reset instructions sent.'))), child: const Text('Send instructions'))),
+            Text('Offline accounts do not support email password resets.',
+                style: AppText.body),
           ],
         ),
       ),

@@ -1,7 +1,6 @@
 import 'package:ecommerce_app/app/router/app_router.dart';
 import 'package:ecommerce_app/features/product/model/product.dart';
 import 'package:ecommerce_app/core/widgets/app_back_button.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'package:ecommerce_app/app/theme/theme.dart';
@@ -18,7 +17,7 @@ class SeeAllProductsScreen extends StatelessWidget {
   });
 
   bool _isDesktop(BuildContext context) {
-    return kIsWeb || MediaQuery.sizeOf(context).width >= 1024;
+    return MediaQuery.sizeOf(context).width >= 1024;
   }
 
   int _gridColumns(double width) {

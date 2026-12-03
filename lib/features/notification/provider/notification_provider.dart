@@ -1,129 +1,43 @@
+import 'package:ecommerce_app/core/storage/shopping_store.dart';
+import 'package:ecommerce_app/features/auth/provider/auth_provider.dart';
 import 'package:ecommerce_app/features/notification/model/notification.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'dart:async';
 
-import 'package:ecommerce_app/core/storage/app_storage.dart';
+final notificationProvider = Provider<List<Notification>>((ref) {
+  final account = ref.watch(authProvider)?.email ?? '';
+  return ref.watch(shoppingStoreProvider
+          .select((data) => data.notifications[account])) ??
+      const [];
+});
 
+final notificationControllerProvider = Provider<NotificationController>((ref) {
+  return NotificationController(ref.watch(shoppingStoreProvider.notifier),
+      ref.watch(authProvider)?.email ?? '');
+});
 
-final notificationProvider = StateNotifierProvider<NotificationNotifier, List<Notification>>(
-  (ref) {
-    return NotificationNotifier();
-  },
-);
+class NotificationController {
+  final ShoppingStore _store;
+  final String _account;
 
-class NotificationNotifier extends StateNotifier<List<Notification>> {
-  NotificationNotifier()
-      : super(
-          const [
-            Notification(
-              id: 'n1',
-              title: 'Order confirmed',
-              message: 'Your order #ORD-1024 has been confirmed successfully.',
-              time: '10 min ago',
-              type: NotificationType.order,
-              isRead: false,
-              dateGroup: 'Today',
-            ),
-            Notification(
-              id: 'n2',
-              title: 'Your order is on the way',
-              message:
-                  'Your package has been shipped and is on its way to you.',
-              time: '1 hour ago',
-              type: NotificationType.shipping,
-              isRead: false,
-              dateGroup: 'Today',
-            ),
-            Notification(
-              id: 'n3',
-              title: 'Payment successful',
-              message: 'Your payment of \$129.99 was completed successfully.',
-              time: '3 hours ago',
-              type: NotificationType.payment,
-              isRead: true,
-              dateGroup: 'Today',
-            ),
-            Notification(
-              id: 'n4',
-              title: '20% off electronics',
-              message:
-                  'Flash sale is live. Get up to 20% off selected electronics.',
-              time: 'Yesterday',
-              type: NotificationType.promotion,
-              isRead: false,
-              dateGroup: 'Yesterday',
-            ),
-            Notification(
-              id: 'n5',
-              title: 'Welcome to our store',
-              message:
-                  'Thanks for joining us. Start exploring our latest products.',
-              time: '2 days ago',
-              type: NotificationType.system,
-              isRead: true,
-              dateGroup: 'Earlier',
-            ),
-          ],
-        ) {
-    _restore();
-  }
+  const NotificationController(this._store, this._account);
 
-  Future<void> _restore() async {
-    final stored = await AppStorage.loadNotifications();
-    if (stored.isNotEmpty) {
-      state = stored;
-    }
-  }
+  Future<void> _edit(List<Notification> Function(List<Notification>) change) =>
+      _store.update((data) => data.copyWith(notifications: {
+            ...data.notifications,
+            _account: change(data.notifications[_account] ?? const []),
+          }));
 
-  void _persist() {
-    unawaited(AppStorage.saveNotifications(state));
-  }
+  Future<void> markAsRead(String id) => _edit((items) => [
+        for (final item in items)
+          item.id == id ? item.copyWith(isRead: true) : item,
+      ]);
 
-  void markAsRead(String id) {
-    state = [
-      for (final notification in state)
-        notification.id == id
-            ? notification.copyWith(
-                isRead: true,
-              )
-            : notification,
-    ];
-    _persist();
-  }
+  Future<void> markAllAsRead() => _edit((items) => [
+        for (final item in items) item.copyWith(isRead: true),
+      ]);
 
-  void markAllAsRead() {
-    state = [
-      for (final notification in state)
-        notification.copyWith(
-          isRead: true,
-        ),
-    ];
-    _persist();
-  }
-
-  void removeNotification(String id) {
-    state = state
-        .where(
-          (notification) => notification.id != id,
-        )
-        .toList();
-      _persist();
-  }
-
-  void clearAll() {
-    state = [];
-    _persist();
-  }
-
-  void addNotification(
-    Notification notification,
-  ) {
-    state = [
-      notification,
-      ...state,
-    ];
-    _persist();
-  }
+  Future<void> removeNotification(String id) =>
+      _edit((items) => items.where((item) => item.id != id).toList());
 }
 
 final notificationSectionsProvider = Provider<List<NotificationSection>>((ref) {

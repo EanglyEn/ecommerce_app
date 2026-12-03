@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../model/payment_method.dart';
 
-enum PaymentMethod { cashOnDelivery, card, mobileWallet }
-
-final paymentMethodProvider = StateProvider<PaymentMethod?>((ref) => null);
+final paymentMethodProvider =
+    StateProvider.autoDispose<PaymentMethod?>((ref) => null);

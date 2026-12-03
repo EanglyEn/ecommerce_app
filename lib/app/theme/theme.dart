@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+const _fallbackFonts = ['Noto Sans Khmer'];
 
 class AppColors {
   static const brand = Color(0xFFFF3B5C);
@@ -86,27 +87,39 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
 }
 
 class AppText {
-  static TextStyle heading = GoogleFonts.baloo2(
+  static const TextStyle heading = TextStyle(
+    fontFamily: 'Baloo 2',
+    fontFamilyFallback: _fallbackFonts,
     fontWeight: FontWeight.w700,
   );
-  static TextStyle body = GoogleFonts.nunito(
+  static const TextStyle body = TextStyle(
+    fontFamily: 'Nunito',
+    fontFamilyFallback: _fallbackFonts,
     height: 1.4,
   );
-  static TextStyle label = GoogleFonts.nunito(
+  static const TextStyle label = TextStyle(
+    fontFamily: 'Nunito',
+    fontFamilyFallback: _fallbackFonts,
     fontWeight: FontWeight.w700,
     fontSize: 11.5,
   );
-  static TextStyle price = GoogleFonts.nunito(
+  static const TextStyle price = TextStyle(
+    fontFamily: 'Nunito',
+    fontFamilyFallback: _fallbackFonts,
     color: AppColors.brand,
     fontWeight: FontWeight.w900,
     fontSize: 17,
   );
-  static TextStyle smallPrice = GoogleFonts.nunito(
+  static const TextStyle smallPrice = TextStyle(
+    fontFamily: 'Nunito',
+    fontFamilyFallback: _fallbackFonts,
     color: AppColors.brand,
     fontWeight: FontWeight.w800,
     fontSize: 14,
   );
-  static TextStyle oldPrice = GoogleFonts.nunito(
+  static const TextStyle oldPrice = TextStyle(
+    fontFamily: 'Nunito',
+    fontFamilyFallback: _fallbackFonts,
     fontWeight: FontWeight.w600,
     fontSize: 11.5,
     decoration: TextDecoration.lineThrough,
@@ -114,13 +127,15 @@ class AppText {
 }
 
 ThemeData buildAppTheme() {
-  final base = ThemeData(useMaterial3: true, brightness: Brightness.light);
+  final base = ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      fontFamilyFallback: _fallbackFonts);
   const colors = AppThemeColors.light;
 
   return base.copyWith(
     scaffoldBackgroundColor: colors.bg,
     extensions: const [colors],
-
     colorScheme: base.colorScheme.copyWith(
       primary: AppColors.brand,
       onPrimary: Colors.white,
@@ -129,12 +144,12 @@ ThemeData buildAppTheme() {
       surface: colors.surface,
       onSurface: colors.ink,
     ),
-
-    textTheme: GoogleFonts.nunitoTextTheme(base.textTheme).apply(
+    textTheme: base.textTheme.apply(
+      fontFamily: 'Nunito',
+      fontFamilyFallback: _fallbackFonts,
       bodyColor: colors.ink,
       displayColor: colors.ink,
     ),
-
     appBarTheme: AppBarTheme(
       backgroundColor: colors.bg,
       foregroundColor: colors.ink,
@@ -148,7 +163,6 @@ ThemeData buildAppTheme() {
         color: colors.ink,
       ),
     ),
-
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.brand,
@@ -158,7 +172,9 @@ ThemeData buildAppTheme() {
         elevation: 0,
         minimumSize: const Size(double.infinity, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-        textStyle: GoogleFonts.nunito(
+        textStyle: const TextStyle(
+          fontFamily: 'Nunito',
+          fontFamilyFallback: _fallbackFonts,
           fontSize: 14,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.1,
@@ -166,28 +182,34 @@ ThemeData buildAppTheme() {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
       ),
     ),
-
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.brand,
         side: const BorderSide(color: AppColors.brand, width: 1.2),
         minimumSize: const Size(double.infinity, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-        textStyle: GoogleFonts.nunito(fontSize: 14, fontWeight: FontWeight.w800),
+        textStyle: const TextStyle(
+            fontFamily: 'Nunito',
+            fontFamilyFallback: _fallbackFonts,
+            fontSize: 14,
+            fontWeight: FontWeight.w800),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
       ),
     ),
-
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: colors.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
-      hintStyle: GoogleFonts.nunito(
+      hintStyle: TextStyle(
+        fontFamily: 'Nunito',
+        fontFamilyFallback: _fallbackFonts,
         color: colors.muted,
         fontSize: 13,
         fontWeight: FontWeight.w600,
       ),
-      labelStyle: GoogleFonts.nunito(
+      labelStyle: TextStyle(
+        fontFamily: 'Nunito',
+        fontFamilyFallback: _fallbackFonts,
         color: colors.muted,
         fontSize: 13,
         fontWeight: FontWeight.w600,
@@ -213,7 +235,6 @@ ThemeData buildAppTheme() {
         borderSide: const BorderSide(color: Colors.redAccent, width: 1.4),
       ),
     ),
-
     cardTheme: CardThemeData(
       color: colors.surface,
       elevation: 0,
@@ -221,10 +242,8 @@ ThemeData buildAppTheme() {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
-
     dividerTheme: DividerThemeData(color: colors.line, thickness: 1, space: 1),
     dividerColor: colors.line,
-
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         foregroundColor: colors.ink,
@@ -232,7 +251,6 @@ ThemeData buildAppTheme() {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
-
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: colors.surface,
       selectedColor: AppColors.brand,
@@ -241,29 +259,27 @@ ThemeData buildAppTheme() {
       labelStyle: AppText.label.copyWith(color: colors.muted),
       secondaryLabelStyle: AppText.label.copyWith(color: Colors.white),
     ),
-
     snackBarTheme: SnackBarThemeData(
       backgroundColor: colors.dark,
       behavior: SnackBarBehavior.floating,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      contentTextStyle: GoogleFonts.nunito(
+      contentTextStyle: const TextStyle(
+        fontFamily: 'Nunito',
+        fontFamilyFallback: _fallbackFonts,
         color: Colors.white,
         fontWeight: FontWeight.w700,
       ),
     ),
-
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: colors.line,
     ),
-
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: AppColors.brand,
     ),
-
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
         TargetPlatform.android: CupertinoPageTransitionsBuilder(),
@@ -275,13 +291,15 @@ ThemeData buildAppTheme() {
 }
 
 ThemeData buildAppDarkTheme() {
-  final base = ThemeData(useMaterial3: true, brightness: Brightness.dark);
+  final base = ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      fontFamilyFallback: _fallbackFonts);
   const colors = AppThemeColors.dark_;
 
   return base.copyWith(
     scaffoldBackgroundColor: colors.bg,
     extensions: const [colors],
-
     colorScheme: base.colorScheme.copyWith(
       brightness: Brightness.dark,
       primary: AppColors.brand,
@@ -291,12 +309,12 @@ ThemeData buildAppDarkTheme() {
       surface: colors.surface,
       onSurface: colors.ink,
     ),
-
-    textTheme: GoogleFonts.nunitoTextTheme(base.textTheme).apply(
+    textTheme: base.textTheme.apply(
+      fontFamily: 'Nunito',
+      fontFamilyFallback: _fallbackFonts,
       bodyColor: colors.ink,
       displayColor: colors.ink,
     ),
-
     appBarTheme: AppBarTheme(
       backgroundColor: colors.bg,
       foregroundColor: colors.ink,
@@ -310,7 +328,6 @@ ThemeData buildAppDarkTheme() {
         color: colors.ink,
       ),
     ),
-
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.brand,
@@ -320,7 +337,9 @@ ThemeData buildAppDarkTheme() {
         elevation: 0,
         minimumSize: const Size(double.infinity, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-        textStyle: GoogleFonts.nunito(
+        textStyle: const TextStyle(
+          fontFamily: 'Nunito',
+          fontFamilyFallback: _fallbackFonts,
           fontSize: 14,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.1,
@@ -328,28 +347,34 @@ ThemeData buildAppDarkTheme() {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
       ),
     ),
-
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.brand,
         side: const BorderSide(color: AppColors.brand, width: 1.2),
         minimumSize: const Size(double.infinity, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-        textStyle: GoogleFonts.nunito(fontSize: 14, fontWeight: FontWeight.w800),
+        textStyle: const TextStyle(
+            fontFamily: 'Nunito',
+            fontFamilyFallback: _fallbackFonts,
+            fontSize: 14,
+            fontWeight: FontWeight.w800),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
       ),
     ),
-
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: colors.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
-      hintStyle: GoogleFonts.nunito(
+      hintStyle: TextStyle(
+        fontFamily: 'Nunito',
+        fontFamilyFallback: _fallbackFonts,
         color: colors.muted,
         fontSize: 13,
         fontWeight: FontWeight.w600,
       ),
-      labelStyle: GoogleFonts.nunito(
+      labelStyle: TextStyle(
+        fontFamily: 'Nunito',
+        fontFamilyFallback: _fallbackFonts,
         color: colors.muted,
         fontSize: 13,
         fontWeight: FontWeight.w600,
@@ -375,7 +400,6 @@ ThemeData buildAppDarkTheme() {
         borderSide: const BorderSide(color: Colors.redAccent, width: 1.4),
       ),
     ),
-
     cardTheme: CardThemeData(
       color: colors.surface,
       elevation: 0,
@@ -383,10 +407,8 @@ ThemeData buildAppDarkTheme() {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
-
     dividerTheme: DividerThemeData(color: colors.line, thickness: 1, space: 1),
     dividerColor: colors.line,
-
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         foregroundColor: colors.ink,
@@ -394,7 +416,6 @@ ThemeData buildAppDarkTheme() {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
-
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: colors.surface,
       selectedColor: AppColors.brand,
@@ -403,29 +424,27 @@ ThemeData buildAppDarkTheme() {
       labelStyle: AppText.label.copyWith(color: colors.muted),
       secondaryLabelStyle: AppText.label.copyWith(color: Colors.white),
     ),
-
     snackBarTheme: SnackBarThemeData(
       backgroundColor: colors.surface,
       behavior: SnackBarBehavior.floating,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      contentTextStyle: GoogleFonts.nunito(
+      contentTextStyle: TextStyle(
+        fontFamily: 'Nunito',
+        fontFamilyFallback: _fallbackFonts,
         color: colors.ink,
         fontWeight: FontWeight.w700,
       ),
     ),
-
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: colors.line,
     ),
-
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: AppColors.brand,
     ),
-
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
         TargetPlatform.android: CupertinoPageTransitionsBuilder(),

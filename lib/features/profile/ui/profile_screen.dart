@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:ecommerce_app/features/auth/provider/auth_provider.dart';
+
 import 'package:ecommerce_app/app/router/app_router.dart';
 import 'package:ecommerce_app/features/profile/ui/help_center_sheet.dart';
 import 'package:flutter/material.dart';
@@ -24,19 +26,28 @@ class AccountScreen extends ConsumerStatefulWidget {
 class _AccountScreenState extends ConsumerState<AccountScreen> {
   final ImagePicker _imagePicker = ImagePicker();
 
-  String _name = 'Eangly';
+  String? _name;
   String _location = 'Phnom Penh, Cambodia';
 
-  final String _defaultProfileImage = 'https://i.pravatar.cc/300?img=12';
+  final String _defaultProfileImage = '';
 
   final String _coverImage =
-      'https://images.unsplash.com/photo-1441986300917-64674bd600d8';
+      'assets/store/photo-1441986300917-64674bd600d8.jpg';
 
   Uint8List? _profileImageBytes;
   Uint8List? _coverImageBytes;
 
   @override
   Widget build(BuildContext context) {
+    final user = ref.watch(authProvider);
+    ref.listen(authProvider, (previous, next) {
+      if (previous?.email != next?.email) {
+        _name = null;
+        _profileImageBytes = null;
+        _coverImageBytes = null;
+        _location = 'Phnom Penh, Cambodia';
+      }
+    });
     final orderCount = ref.watch(orderProvider).length;
     final wishlistCount = ref.watch(wishlistProvider).length;
 
@@ -47,7 +58,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         slivers: [
           SliverToBoxAdapter(
             child: AccountProfileHeader(
-              name: _name,
+              name: _name ?? user?.name ?? 'Guest',
               location: _location,
 
               // Profile image
@@ -87,6 +98,17 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             sliver: SliverList(
               delegate: SliverChildListDelegate(
                 [
+                  MenuTile(
+                    icon: user == null ? Icons.login : Icons.logout,
+                    label: user == null ? 'Sign in or create account' : 'Sign out',
+                    onTap: () {
+                      if (user == null) {
+                        Navigator.of(context).pushNamed(AppRoutes.auth);
+                      } else {
+                        ref.read(authProvider.notifier).signOut();
+                      }
+                    },
+                  ),
                   MenuTile(
                     icon: Icons.receipt_long_rounded,
                     label: 'My Orders',
@@ -136,7 +158,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   void _showEditProfile() {
     final nameController = TextEditingController(
-      text: _name,
+      text: _name ?? ref.read(authProvider)?.name ?? 'Guest',
     );
 
     final locationController = TextEditingController(
@@ -256,7 +278,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       onPressed: () {
                         setState(() {
                           _name = nameController.text.trim().isEmpty
-                              ? 'Eangly'
+                              ? null
                               : nameController.text.trim();
 
                           _location = locationController.text.trim().isEmpty
@@ -304,10 +326,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 _profileImageBytes!,
                     fit: BoxFit.cover,
                   )
-                : Image.network(
-                    _defaultProfileImage,
-                    fit: BoxFit.cover,
-                  ),
+                : const Icon(Icons.person, size: 48),
           ),
         ),
         Positioned(

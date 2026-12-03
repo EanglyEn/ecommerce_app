@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:ecommerce_app/app/router/app_router.dart';
+import 'package:ecommerce_app/features/auth/provider/auth_provider.dart';
+import 'account_settings_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ecommerce_app/app/theme/theme.dart';
@@ -16,6 +19,25 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  Future<void> _manageAccount({required bool deleting}) async {
+    if (ref.read(authProvider) == null) {
+      final signedIn = await Navigator.of(context).pushNamed(AppRoutes.auth);
+      if (!mounted || signedIn != true) return;
+    }
+    final email = ref.read(authProvider)!.email;
+    final done = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AccountSettingsDialog(deleting: deleting, email: email),
+    );
+    if (!mounted || done != true) return;
+    final labels = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+      deleting ? labels.accountDeleted : labels.passwordChanged,
+    )));
+  }
+
   bool _pushNotifications = true;
   bool _emailNotifications = false;
 
@@ -116,20 +138,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
- Future<void> _showThemePicker(
-  AppLocalizations l10n,
-) async {
-  final currentTheme = ref.read(themeModeProvider);
-  await ThemeBottomSheet.show(
-    context: context,
-    selectedTheme: currentTheme,
-    onSelected: (theme) {
-      ref
-          .read(themeModeProvider.notifier)
-          .setTheme(theme);
-    },
-  );
-}
+  Future<void> _showThemePicker(
+    AppLocalizations l10n,
+  ) async {
+    final currentTheme = ref.read(themeModeProvider);
+    await ThemeBottomSheet.show(
+      context: context,
+      selectedTheme: currentTheme,
+      onSelected: (theme) {
+        ref.read(themeModeProvider.notifier).setTheme(theme);
+      },
+    );
+  }
 
   String _themeName(
     ThemeMode mode,
@@ -330,7 +350,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             Icons.chevron_right_rounded,
                             color: colors.muted,
                           ),
-                          onTap: () {},
+                          onTap: () => _manageAccount(deleting: false),
                         ),
 
                         Divider(
@@ -354,7 +374,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          onTap: () {},
+                          onTap: () => _manageAccount(deleting: true),
                         ),
                       ],
                     ),

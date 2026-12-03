@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
+import 'core/storage/preferences_provider.dart';
 import 'features/settings/provider/settings_provider.dart';
 
 Future<void> main() async {
@@ -16,6 +17,7 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [
+        preferencesProvider.overrideWithValue(prefs),
         themeModeProvider.overrideWith(
           (ref) => ThemeModeNotifier(initial: _parseThemeMode(savedTheme)),
         ),
