@@ -6,12 +6,12 @@ import 'package:ecommerce_app/app/router/app_router.dart';
 import 'package:ecommerce_app/core/widgets/app_share.dart';
 import 'package:ecommerce_app/features/product/provider/product_provider.dart';
 import 'package:ecommerce_app/features/product/model/product.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ecommerce_app/features/wishlist/provider/wishlist_provider.dart';
 import 'package:ecommerce_app/app/theme/theme.dart';
-import 'package:ecommerce_app/core/widgets/liquid_glass_style_effect.dart';
 
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
@@ -36,6 +36,33 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   void dispose() {
     _pageController.dispose();
     super.dispose();
+  }
+
+  DateTime _lastWheel = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _handleSignal(PointerSignalEvent event, int count) {
+    if (event is! PointerScrollEvent) return;
+    GestureBinding.instance.pointerSignalResolver.register(
+      event,
+      (resolved) =>
+          _onWheel((resolved as PointerScrollEvent).scrollDelta.dy, count),
+    );
+  }
+
+  void _onWheel(double dy, int count) {
+    if (dy.abs() < 4) return;
+    final now = DateTime.now();
+    if (now.difference(_lastWheel) < const Duration(milliseconds: 450)) {
+      return;
+    }
+    final target = (_currentIndex + (dy > 0 ? 1 : -1)).clamp(0, count - 1);
+    if (target == _currentIndex) return;
+    _lastWheel = now;
+    _pageController.animateToPage(
+      target,
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _openProduct(Product product) {
@@ -98,13 +125,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             itemBuilder: (context, index) {
               final product = products[index];
 
-              return _ExploreProductPage(
+              return Listener(
                 key: ValueKey(product.id),
-                product: product,
-                isActive: index == _currentIndex,
-                onOpenProduct: () {
-                  _openProduct(product);
-                },
+                onPointerSignal: (event) =>
+                    _handleSignal(event, products.length),
+                child: _ExploreProductPage(
+                  product: product,
+                  isActive: index == _currentIndex,
+                  onOpenProduct: () {
+                    _openProduct(product);
+                  },
+                ),
               );
             },
           ),
@@ -188,7 +219,6 @@ class _ExploreProductPage extends StatelessWidget {
   final VoidCallback onOpenProduct;
 
   const _ExploreProductPage({
-    super.key,
     required this.product,
     required this.isActive,
     required this.onOpenProduct,
@@ -240,16 +270,16 @@ class _ExploreProductPage extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.black.withOpacity(0.40),
+                      Colors.black.withOpacity(0.45),
                       Colors.transparent,
-                      Colors.transparent,
-                      Colors.black.withOpacity(0.78),
+                      Colors.black.withOpacity(0.30),
+                      Colors.black.withOpacity(0.88),
                     ],
                     stops: const [
                       0.0,
-                      0.25,
-                      0.52,
-                      1.0,
+                      0.2,
+                      0.42,
+                      0.8,
                     ],
                   ),
                 ),
@@ -296,13 +326,15 @@ class _ProductInformation extends StatelessWidget {
       children: [
         GestureDetector(
           onTap: onTap,
-          child: LiquidGlassStyleEffect(
-            tintColor: Colors.white,
-            radius: 20,
-            blur: 8,
+          child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: 10,
               vertical: 5,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.45),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white.withOpacity(0.25)),
             ),
             child: Text(
               product.category,

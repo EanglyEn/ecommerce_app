@@ -1,8 +1,5 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:flutter/material.dart';
 import 'package:ecommerce_app/app/theme/theme.dart';
-import 'liquid_glass_style_effect.dart';
 
 class MenuTile extends StatelessWidget {
   final IconData icon;
@@ -19,69 +16,63 @@ class MenuTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
-    return LiquidGlassStyleEffect(
-      radius: 17,
-      tintColor: colors.surface,
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.surface.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(17),
-          border: Border.all(
-            color: colors.line.withOpacity(0.65),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.025),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          boxShadow: dark
+              ? null
+              : [
+                  BoxShadow(
+                    color: const Color(0xFF1B1B2F).withValues(alpha: 0.05),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
         ),
-        child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 5,
-            ),
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: AppColors.softBrand,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(
-                  icon,
-                  color: AppColors.brand,
-                  size: 21,
-                ),
-              ),
-              title: Text(
-                label,
-                style: AppText.body.copyWith(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13.5,
-                  color: colors.ink,
-                ),
-              ),
-              trailing: Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: colors.bg,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  color: colors.muted,
-                  size: 19,
-                ),
+        child: Material(
+          color: colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(17),
+            side: BorderSide(color: colors.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: AppColors.brand
+                          .withValues(alpha: dark ? 0.16 : 0.10),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(icon, color: AppColors.brand, size: 21),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: AppText.body.copyWith(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        color: colors.ink,
+                      ),
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded,
+                      color: colors.muted, size: 22),
+                ],
               ),
             ),
+          ),
         ),
       ),
     );

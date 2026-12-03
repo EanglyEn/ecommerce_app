@@ -10,6 +10,13 @@ import 'package:ecommerce_app/features/profile/ui/profile_screen.dart';
 import 'package:ecommerce_app/features/cart/ui/cart_screen.dart';
 import 'package:ecommerce_app/features/home/ui/home_screen.dart';
 
+final shellTabProvider = StateProvider<int>((ref) => 0);
+
+void goShopping(BuildContext context, WidgetRef ref) {
+  ref.read(shellTabProvider.notifier).state = 0;
+  Navigator.of(context).popUntil((route) => route.isFirst);
+}
+
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
@@ -18,22 +25,15 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
-  int _index = 0;
-
   void _goTo(int index) {
-    if (_index == index) {
-      return;
-    }
-
-    setState(() {
-      _index = index;
-    });
+    ref.read(shellTabProvider.notifier).state = index;
   }
 
   @override
   Widget build(
     BuildContext context,
   ) {
+    final tab = ref.watch(shellTabProvider);
     final cartCount = ref.watch(
       cartItemCountProvider,
     );
@@ -58,17 +58,17 @@ class _MainShellState extends ConsumerState<MainShell> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _DesktopSidebar(
-                  currentIndex: _index,
+                  currentIndex: tab,
                   cartCount: cartCount,
                   onTap: _goTo,
                 ),
                 Expanded(
                   child: IndexedStack(
-                    index: _index,
+                    index: tab,
                     children: [
                       for (int i = 0; i < screens.length; i++)
                         HeroMode(
-                          enabled: i == _index,
+                          enabled: i == tab,
                           child: screens[i],
                         ),
                     ],
@@ -77,11 +77,11 @@ class _MainShellState extends ConsumerState<MainShell> {
               ],
             )
           : IndexedStack(
-              index: _index,
+              index: tab,
               children: [
                 for (int i = 0; i < screens.length; i++)
                   HeroMode(
-                    enabled: i == _index,
+                    enabled: i == tab,
                     child: screens[i],
                   ),
               ],
@@ -89,7 +89,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       bottomNavigationBar: isDesktop
           ? null
           : _MobileNavigationBar(
-              currentIndex: _index,
+              currentIndex: tab,
               cartCount: cartCount,
               onTap: _goTo,
             ),

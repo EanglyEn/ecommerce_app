@@ -200,29 +200,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ],
                         ])),
                   ),
-                  SliverToBoxAdapter(
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _PinnedBar(
+                      extent: (wide ? 20 : 12) +
+                          10 +
+                          40 * scaledText.clamp(1.0, 2.5),
+                      color: colors.bg,
                       child: Padding(
-                    padding: EdgeInsets.only(top: wide ? 20 : 12),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.symmetric(horizontal: edge),
-                      child: Row(children: [
-                        for (final category in categories)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 7),
-                            child: _CategoryButton(
-                              label: category,
-                              selected: selected == category,
-                              onTap: () => ref
-                                  .read(selectedCategoryProvider.notifier)
-                                  .state = category,
-                            ),
-                          ),
-                      ]),
+                        padding:
+                            EdgeInsets.only(top: wide ? 20 : 12, bottom: 10),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: EdgeInsets.symmetric(horizontal: edge),
+                          child: Row(children: [
+                            for (final category in categories)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 7),
+                                child: _CategoryButton(
+                                  label: category,
+                                  selected: selected == category,
+                                  onTap: () => ref
+                                      .read(selectedCategoryProvider.notifier)
+                                      .state = category,
+                                ),
+                              ),
+                          ]),
+                        ),
+                      ),
                     ),
-                  )),
+                  ),
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(edge, wide ? 18 : 12, edge, 7),
+                    padding: EdgeInsets.fromLTRB(edge, wide ? 8 : 2, edge, 7),
                     sliver: SliverToBoxAdapter(
                         child: Row(children: [
                       Expanded(
@@ -453,4 +462,38 @@ class _ProductFeature extends StatelessWidget {
       );
     });
   }
+}
+
+class _PinnedBar extends SliverPersistentHeaderDelegate {
+  _PinnedBar({required this.extent, required this.color, required this.child});
+  final double extent;
+  final Color color;
+  final Widget child;
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
+
+  @override
+  Widget build(
+      BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final colors = AppColors.of(context);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      decoration: BoxDecoration(
+        color: color,
+        border: Border(
+          bottom: BorderSide(
+              color: overlapsContent ? colors.line : color, width: 1),
+        ),
+      ),
+      child: child,
+    );
+  }
+
+  @override
+  bool shouldRebuild(_PinnedBar old) =>
+      old.extent != extent || old.color != color || old.child != child;
 }

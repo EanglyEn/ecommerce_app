@@ -1,3 +1,4 @@
+import 'package:ecommerce_app/core/widgets/app_empty_state.dart';
 import 'package:flutter/material.dart';
 
 import 'package:ecommerce_app/app/theme/theme.dart';
@@ -49,11 +50,10 @@ class AddressesScreen extends ConsumerWidget {
             ),
             Expanded(
               child: addresses.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No addresses saved',
-                        style: AppText.body.copyWith(color: colors.muted),
-                      ),
+                  ? const AppEmptyState(
+                      icon: Icons.location_on_outlined,
+                      title: 'No saved addresses',
+                      message: 'Add a delivery address to check out faster.',
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),

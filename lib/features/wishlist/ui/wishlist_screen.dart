@@ -1,3 +1,4 @@
+import 'package:ecommerce_app/app/main_shell.dart';
 import 'package:ecommerce_app/app/router/app_router.dart';
 import 'package:ecommerce_app/core/widgets/app_back_button.dart';
 import 'package:ecommerce_app/core/widgets/app_empty_state.dart';
@@ -36,9 +37,7 @@ class WishlistScreen extends ConsumerWidget {
                   const AppBackButton(
                     overlay: true,
                   ),
-
                   const SizedBox(width: 12),
-
                   Text(
                     'Wishlist',
                     style: AppText.heading.copyWith(
@@ -56,11 +55,12 @@ class WishlistScreen extends ConsumerWidget {
             // =============================================================
             Expanded(
               child: wishlist.isEmpty
-                  ? const AppEmptyState(
+                  ? AppEmptyState(
                       icon: Icons.favorite_border_rounded,
                       title: 'Your wishlist is empty',
-                      message:
-                          'Products you love will appear here.',
+                      message: 'Tap the heart on any product to save it here.',
+                      buttonText: 'Discover products',
+                      onButtonPressed: () => goShopping(context, ref),
                     )
                   : GridView.builder(
                       padding: const EdgeInsets.fromLTRB(

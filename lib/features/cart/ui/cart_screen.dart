@@ -4,8 +4,10 @@ import 'package:ecommerce_app/features/cart/provider/cart_provider.dart';
 import 'package:flutter/material.dart' hide Notification;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:ecommerce_app/app/main_shell.dart';
 import 'package:ecommerce_app/app/theme/theme.dart';
 import 'package:ecommerce_app/core/widgets/app_dialog.dart';
+import 'package:ecommerce_app/core/widgets/app_empty_state.dart';
 import 'package:ecommerce_app/core/widgets/app_snack_bar.dart';
 
 class CartScreen extends ConsumerWidget {
@@ -25,17 +27,22 @@ class CartScreen extends ConsumerWidget {
         elevation: 0,
       ),
       body: cartItems.isEmpty
-          ? const _EmptyCart()
+          ? AppEmptyState(
+              icon: Icons.shopping_bag_outlined,
+              title: 'Your cart is empty',
+              message:
+                  'Add some products to your cart and they will appear here.',
+              buttonText: 'Start shopping',
+              onButtonPressed: () => goShopping(context, ref),
+            )
           : ListView(
               physics: const BouncingScrollPhysics(),
-
               padding: const EdgeInsets.fromLTRB(
                 16,
                 8,
                 16,
                 160,
               ),
-
               children: [
                 // -------------------------------------------------------------
                 // CART HEADER
@@ -56,24 +63,18 @@ class CartScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: _CartItemCard(
                       item: item,
-
                       onIncrement: () {
-                        ref
-                            .read(cartControllerProvider)
-                            .incrementQuantity(
+                        ref.read(cartControllerProvider).incrementQuantity(
                               item.product.id,
                             );
                       },
-
                       onDecrement: () async {
                         // -----------------------------------------------------
                         // More than 1
                         // -----------------------------------------------------
 
                         if (item.quantity > 1) {
-                          ref
-                              .read(cartControllerProvider)
-                              .decrementQuantity(
+                          ref.read(cartControllerProvider).decrementQuantity(
                                 item.product.id,
                               );
 
@@ -85,12 +86,10 @@ class CartScreen extends ConsumerWidget {
                         // Ask before removing
                         // -----------------------------------------------------
 
-                        final shouldRemove =
-                            await AppDialog.showConfirm(
+                        final shouldRemove = await AppDialog.showConfirm(
                           context,
                           title: 'Remove item?',
-                          message:
-                              'This is the last item in your cart. '
+                          message: 'This is the last item in your cart. '
                               'Do you want to remove "${item.product.name}"?',
                           confirmText: 'Remove',
                           cancelText: 'Keep',
@@ -99,9 +98,7 @@ class CartScreen extends ConsumerWidget {
 
                         if (!shouldRemove) return;
 
-                        ref
-                            .read(cartControllerProvider)
-                            .removeProduct(
+                        ref.read(cartControllerProvider).removeProduct(
                               item.product.id,
                             );
 
@@ -114,6 +111,12 @@ class CartScreen extends ConsumerWidget {
                       },
                     ),
                   ),
+                ),
+                const SizedBox(height: 4),
+                _OrderSummary(
+                  subtotal: cartItems.fold(
+                      0.0, (sum, i) => sum + i.product.price * i.quantity),
+                  total: total,
                 ),
               ],
             ),
@@ -150,8 +153,7 @@ class CartScreen extends ConsumerWidget {
     final shouldCheckout = await AppDialog.showConfirm(
       context,
       title: 'Continue to demo checkout?',
-      message:
-          'Your total is \$${total.toStringAsFixed(2)}. '
+      message: 'Your total is \$${total.toStringAsFixed(2)}. '
           'You can save a simulated order on this device.',
       confirmText: 'Continue',
       cancelText: 'Cancel',
@@ -164,61 +166,66 @@ class CartScreen extends ConsumerWidget {
   }
 }
 
-// =============================================================================
-// EMPTY CART
-// =============================================================================
+class _OrderSummary extends StatelessWidget {
+  final double subtotal;
+  final double total;
 
-class _EmptyCart extends StatelessWidget {
-  const _EmptyCart();
+  const _OrderSummary({required this.subtotal, required this.total});
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 40,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+    final colors = AppColors.of(context);
+    final savings = subtotal - total;
+    Widget row(String label, String value, {Color? color, bool bold = false}) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
           children: [
-            Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                color: AppColors.brand.withOpacity(0.08),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.shopping_bag_outlined,
-                size: 42,
-                color: AppColors.brand,
-              ),
+            Expanded(
+              child: Text(label,
+                  style: AppText.body.copyWith(
+                      color: bold ? colors.ink : colors.muted,
+                      fontSize: bold ? 15 : 13.5,
+                      fontWeight: bold ? FontWeight.w800 : FontWeight.w600)),
             ),
-
-            const SizedBox(height: 20),
-
-            Text(
-              'Your cart is empty',
-              style: AppText.heading.copyWith(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-
-            const SizedBox(height: 6),
-
-            Text(
-              'Add some products to your cart '
-              'and they will appear here.',
-              textAlign: TextAlign.center,
-              style: AppText.body.copyWith(
-                color: AppColors.of(context).muted,
-                fontSize: 13,
-                height: 1.45,
-              ),
-            ),
+            Text(value,
+                style: AppText.body.copyWith(
+                    color: color ?? colors.ink,
+                    fontSize: bold ? 17 : 13.5,
+                    fontWeight: bold ? FontWeight.w900 : FontWeight.w700)),
           ],
         ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text('Order summary',
+                style: AppText.heading.copyWith(
+                    color: colors.ink,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800)),
+          ),
+          row('Subtotal', '\$${subtotal.toStringAsFixed(2)}'),
+          if (savings > 0.004)
+            row('You save', '-\$${savings.toStringAsFixed(2)}',
+                color: AppColors.success),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Divider(height: 1, color: colors.line),
+          ),
+          row('Total', '\$${total.toStringAsFixed(2)}', bold: true),
+        ],
       ),
     );
   }
@@ -246,9 +253,7 @@ class _CartHeader extends StatelessWidget {
             fontSize: 12,
           ),
         ),
-
         const Spacer(),
-
         Text(
           'Adjust quantity below',
           style: AppText.label.copyWith(
@@ -371,9 +376,7 @@ class _CartItemCard extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-
                     const SizedBox(width: 5),
-
                     Text(
                       'each',
                       style: AppText.body.copyWith(
@@ -394,14 +397,9 @@ class _CartItemCard extends StatelessWidget {
                       onDecrement: onDecrement,
                       onIncrement: onIncrement,
                     ),
-
                     const Spacer(),
-
                     Text(
-                      '\$${(
-                        product.discountedPrice *
-                        item.quantity
-                      ).toStringAsFixed(2)}',
+                      '\$${(product.discountedPrice * item.quantity).toStringAsFixed(2)}',
                       style: AppText.heading.copyWith(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
@@ -451,7 +449,6 @@ class _QuantityControl extends StatelessWidget {
             icon: Icons.remove_rounded,
             onTap: onDecrement,
           ),
-
           SizedBox(
             width: 30,
             child: Text(
@@ -463,7 +460,6 @@ class _QuantityControl extends StatelessWidget {
               ),
             ),
           ),
-
           _MiniButton(
             icon: Icons.add_rounded,
             onTap: onIncrement,
@@ -564,9 +560,7 @@ class _CheckoutBar extends StatelessWidget {
                         fontSize: 11,
                       ),
                     ),
-
                     const SizedBox(height: 2),
-
                     Text(
                       '$itemCount '
                       '${itemCount == 1 ? 'item' : 'items'}',
@@ -577,9 +571,7 @@ class _CheckoutBar extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const Spacer(),
-
                 Text(
                   '\$${total.toStringAsFixed(2)}',
                   style: AppText.heading.copyWith(
@@ -590,9 +582,7 @@ class _CheckoutBar extends StatelessWidget {
                 ),
               ],
             ),
-
             const SizedBox(height: 12),
-
             SizedBox(
               width: double.infinity,
               height: 52,

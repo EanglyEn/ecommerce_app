@@ -1,3 +1,4 @@
+import 'package:ecommerce_app/app/main_shell.dart';
 import 'package:ecommerce_app/core/widgets/app_back_button.dart';
 import 'package:ecommerce_app/core/widgets/app_empty_state.dart';
 import 'package:ecommerce_app/features/order/model/order.dart';
@@ -40,7 +41,7 @@ class OrdersScreen extends ConsumerWidget {
                   const AppBackButton(),
                   const SizedBox(width: 12),
                   Text(
-                    'My demo orders',
+                    'My Orders',
                     style: AppText.heading.copyWith(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -51,11 +52,13 @@ class OrdersScreen extends ConsumerWidget {
             ),
             Expanded(
               child: orders.isEmpty
-                  ? const AppEmptyState(
+                  ? AppEmptyState(
                       icon: Icons.receipt_long_outlined,
                       title: 'No orders yet',
                       message:
                           'Your orders will appear here after you make a purchase.',
+                      buttonText: 'Start shopping',
+                      onButtonPressed: () => goShopping(context, ref),
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
