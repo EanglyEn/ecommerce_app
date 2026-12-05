@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ecommerce_app/app/router/app_router.dart';
 import 'package:ecommerce_app/app/theme/theme.dart';
 import 'package:ecommerce_app/core/widgets/app_empty_state.dart';
+import 'package:ecommerce_app/features/home/ui/filter_sheet.dart';
 import 'package:ecommerce_app/features/auth/provider/auth_provider.dart';
 import 'package:ecommerce_app/features/notification/provider/notification_provider.dart';
 import 'package:ecommerce_app/features/product/model/product.dart';
@@ -43,6 +44,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _clearFilters() {
     _clearSearch();
     ref.read(selectedCategoryProvider.notifier).state = 'All';
+    ref.read(productFiltersProvider.notifier).state = const ProductFilters();
   }
 
   Future<void> _refresh() async {
@@ -74,7 +76,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final categories = ref.watch(categoryListProvider);
     final products = ref.watch(filteredProductListProvider);
     final catalog = ref.watch(productListProvider);
-    final filtering = query.trim().isNotEmpty || selected != 'All';
+    final sort = ref.watch(productFiltersProvider.select((f) => f.sort));
+    final filtering = query.trim().isNotEmpty ||
+        selected != 'All' ||
+        ref.watch(productFiltersProvider).narrowsResults;
     final user = ref.watch(authProvider);
     final unread = ref.watch(hasUnreadNotificationProvider);
     final heading = query.trim().isNotEmpty
@@ -163,6 +168,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onChanged: (value) =>
                     ref.read(searchQueryProvider.notifier).state = value,
               );
+              final searchRow = Row(children: [
+                Expanded(child: search),
+                const SizedBox(width: 10),
+                const FilterButton(),
+              ]);
               final brand = Row(children: [
                 if (!sidebar) ...[
                   ClipRRect(
@@ -227,14 +237,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 Expanded(flex: 4, child: brand),
                                 if (wide) ...[
                                   const SizedBox(width: 18),
-                                  Expanded(flex: 5, child: search),
+                                  Expanded(flex: 5, child: searchRow),
                                 ],
                                 const SizedBox(width: 12),
                                 bell,
                               ]),
                               if (!wide) ...[
                                 const SizedBox(height: 12),
-                                search
+                                searchRow
                               ],
                               if (!filtering && catalog.isNotEmpty) ...[
                                 SizedBox(height: wide ? 22 : 16),
@@ -292,7 +302,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         height: 1.12)),
                                 if (products.isNotEmpty)
                                   Text(
-                                      '${products.length} ${products.length == 1 ? 'item' : 'items'}',
+                                      '${products.length} ${products.length == 1 ? 'item' : 'items'}${sort == ProductSort.featured ? '' : ' · ${sort.label}'}',
                                       style: AppText.body.copyWith(
                                           fontSize: 12.5,
                                           color: colors.muted,
