@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
+import 'package:ecommerce_app/app/theme/theme.dart';
+
 class HomeSkeleton extends StatelessWidget {
   const HomeSkeleton({super.key});
 
@@ -24,9 +26,11 @@ class HomeSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Shimmer.fromColors(
-      baseColor: _baseColor,
-      highlightColor: _highlightColor,
+      baseColor: dark ? colors.line : _baseColor,
+      highlightColor: dark ? colors.surface : _highlightColor,
       period: const Duration(milliseconds: 1500),
       child: CustomScrollView(
         physics: const BouncingScrollPhysics(),

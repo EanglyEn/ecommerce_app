@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:ecommerce_app/app/router/app_router.dart';
 import 'package:ecommerce_app/core/widgets/app_share.dart';
 import 'package:ecommerce_app/features/product/provider/product_provider.dart';
+import 'package:ecommerce_app/features/product/provider/product_api_provider.dart';
 import 'package:ecommerce_app/features/product/model/product.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -92,16 +93,38 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final products = ref.watch(productListProvider);
 
     if (products.isEmpty) {
-      return const Scaffold(
+      final catalog = ref.watch(catalogProvider);
+      return Scaffold(
         backgroundColor: Colors.black,
         body: Center(
-          child: Text(
-            'No products',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-            ),
-          ),
+          child: catalog.isLoading
+              ? const CircularProgressIndicator(color: Colors.white)
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      catalog.hasError
+                          ? "Couldn't load products"
+                          : 'No products',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                      ),
+                    ),
+                    if (catalog.hasError) ...[
+                      const SizedBox(height: 14),
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white54),
+                          minimumSize: const Size(140, 44),
+                        ),
+                        onPressed: () => ref.invalidate(catalogProvider),
+                        child: const Text('Try again'),
+                      ),
+                    ],
+                  ],
+                ),
         ),
       );
     }

@@ -11,12 +11,13 @@ import 'package:ecommerce_app/features/home/ui/home_screen.dart';
 import 'package:ecommerce_app/features/order/provider/order_provider.dart';
 import 'package:ecommerce_app/features/payment/model/payment_method.dart';
 import 'package:ecommerce_app/features/payment/ui/payment_screen.dart';
-import 'package:ecommerce_app/features/product/provider/product_provider.dart';
 import 'package:ecommerce_app/features/product/ui/product_detail_screen.dart';
 import 'package:ecommerce_app/features/settings/ui/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/test_catalog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -25,8 +26,10 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final container = ProviderContainer(
-        overrides: [preferencesProvider.overrideWithValue(prefs)]);
+    final container = ProviderContainer(overrides: [
+      preferencesProvider.overrideWithValue(prefs),
+      testCatalogOverride
+    ]);
     addTearDown(container.dispose);
     container.read(shoppingStoreProvider);
     await tester.runAsync(() => container.read(authProvider.notifier).register(
@@ -88,12 +91,14 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final container = ProviderContainer(
-        overrides: [preferencesProvider.overrideWithValue(prefs)]);
+    final container = ProviderContainer(overrides: [
+      preferencesProvider.overrideWithValue(prefs),
+      testCatalogOverride
+    ]);
     addTearDown(container.dispose);
     await container
         .read(cartControllerProvider)
-        .addProduct(container.read(productListProvider).first);
+        .addProduct(TestProductSource.products.first);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: const MaterialApp(
@@ -127,9 +132,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(ProviderScope(
-      overrides: [preferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        preferencesProvider.overrideWithValue(prefs),
+        testCatalogOverride
+      ],
       child: const MaterialApp(home: HomeScreen()),
     ));
+    await tester.pump();
+    await tester.pump();
     final search = tester.widget<TextField>(find.byType(TextField)).controller!;
     await tester.enterText(
         find.byType(TextField), 'no such item in the catalog');
@@ -151,8 +161,10 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final container = ProviderContainer(
-        overrides: [preferencesProvider.overrideWithValue(prefs)]);
+    final container = ProviderContainer(overrides: [
+      preferencesProvider.overrideWithValue(prefs),
+      testCatalogOverride
+    ]);
     addTearDown(container.dispose);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -168,7 +180,7 @@ void main() {
     tester.view.physicalSize = const Size(1280, 900);
     await tester.pump();
     expect(shell().bottomNavigationBar, isNull);
-    final product = container.read(productListProvider).first;
+    final product = TestProductSource.products.first;
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MaterialApp(home: ProductDetailScreen(product: product)),

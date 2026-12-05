@@ -1,10 +1,11 @@
 import 'package:ecommerce_app/core/storage/preferences_provider.dart';
 import 'package:ecommerce_app/features/cart/provider/cart_provider.dart';
 import 'package:ecommerce_app/features/cart/ui/cart_screen.dart';
-import 'package:ecommerce_app/features/product/provider/product_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/test_catalog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -12,10 +13,12 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final container = ProviderContainer(
-        overrides: [preferencesProvider.overrideWithValue(prefs)]);
+    final container = ProviderContainer(overrides: [
+      preferencesProvider.overrideWithValue(prefs),
+      testCatalogOverride
+    ]);
     addTearDown(container.dispose);
-    final product = container.read(productListProvider).first;
+    final product = TestProductSource.products.first;
     await container
         .read(cartControllerProvider)
         .addProduct(product, quantity: 3);

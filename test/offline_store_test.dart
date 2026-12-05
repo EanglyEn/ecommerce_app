@@ -12,6 +12,8 @@ import 'package:ecommerce_app/features/payment/model/payment_method.dart';
 import 'package:ecommerce_app/features/product/model/product.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/test_catalog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Preferences implements SharedPreferences {
@@ -58,8 +60,10 @@ void main() {
       () async {
     final prefs = _Preferences();
     ProviderContainer open() {
-      final container = ProviderContainer(
-          overrides: [preferencesProvider.overrideWithValue(prefs)]);
+      final container = ProviderContainer(overrides: [
+        preferencesProvider.overrideWithValue(prefs),
+        testCatalogOverride
+      ]);
       addTearDown(container.dispose);
       return container;
     }
@@ -130,8 +134,10 @@ void main() {
       () async {
     final prefs = _Preferences();
     ProviderContainer open() {
-      final app = ProviderContainer(
-          overrides: [preferencesProvider.overrideWithValue(prefs)]);
+      final app = ProviderContainer(overrides: [
+        preferencesProvider.overrideWithValue(prefs),
+        testCatalogOverride
+      ]);
       addTearDown(app.dispose);
       return app;
     }
@@ -203,8 +209,10 @@ void main() {
     final prefs = _Preferences();
     prefs.values['cart_items'] =
         jsonEncode([const CartItem(product: product).toJson()]);
-    final container = ProviderContainer(
-        overrides: [preferencesProvider.overrideWithValue(prefs)]);
+    final container = ProviderContainer(overrides: [
+      preferencesProvider.overrideWithValue(prefs),
+      testCatalogOverride
+    ]);
     addTearDown(container.dispose);
     expect(container.read(cartProvider).single.quantity, 1);
     await Future.wait([

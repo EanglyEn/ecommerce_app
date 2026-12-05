@@ -9,6 +9,9 @@ import 'package:ecommerce_app/features/notification/provider/notification_provid
 import 'package:ecommerce_app/features/product/model/product.dart';
 import 'package:ecommerce_app/features/product/provider/product_provider.dart';
 import 'package:ecommerce_app/features/product/ui/product_card.dart';
+import 'package:ecommerce_app/features/product/ui/home_skeleton.dart';
+import 'package:ecommerce_app/features/product/provider/product_api_provider.dart';
+import 'package:ecommerce_app/core/widgets/app_snack_bar.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -18,8 +21,13 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  late final _search =
-      TextEditingController(text: ref.read(searchQueryProvider));
+  late final TextEditingController _search;
+
+  @override
+  void initState() {
+    super.initState();
+    _search = TextEditingController(text: ref.read(searchQueryProvider));
+  }
 
   @override
   void dispose() {
@@ -35,6 +43,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _clearFilters() {
     _clearSearch();
     ref.read(selectedCategoryProvider.notifier).state = 'All';
+  }
+
+  Future<void> _refresh() async {
+    await ref.read(catalogProvider.notifier).refresh();
+    if (!mounted) return;
+    if (ref.read(catalogProvider).hasError) {
+      AppSnackBar.error(context, "Couldn't refresh. Showing saved products.");
+    }
   }
 
   void _openProduct(Product product) {
@@ -66,6 +82,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         : selected == 'All'
             ? 'Shop the collection'
             : selected;
+    final catalogState = ref.watch(catalogProvider);
+
+    if (!catalogState.hasValue) {
+      return Scaffold(
+        backgroundColor: colors.bg,
+        body: SafeArea(
+          bottom: false,
+          child: catalogState.hasError
+              ? AppEmptyState(
+                  icon: Icons.wifi_off_rounded,
+                  title: "Couldn't load products",
+                  message: 'Check your connection and try again.',
+                  buttonText: 'Try again',
+                  onButtonPressed: () => ref.invalidate(catalogProvider),
+                )
+              : const HomeSkeleton(),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: colors.bg,
@@ -173,134 +208,146 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: const Icon(Icons.notifications_none_rounded)),
               );
 
-              return CustomScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(edge, wide ? 24 : 14, edge, 0),
-                    sliver: SliverToBoxAdapter(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                          Row(children: [
-                            Expanded(flex: 4, child: brand),
-                            if (wide) ...[
-                              const SizedBox(width: 18),
-                              Expanded(flex: 5, child: search),
-                            ],
-                            const SizedBox(width: 12),
-                            bell,
-                          ]),
-                          if (!wide) ...[const SizedBox(height: 12), search],
-                          if (!filtering && catalog.isNotEmpty) ...[
-                            SizedBox(height: wide ? 22 : 16),
-                            _ProductFeature(
-                                product: catalog.first,
-                                onOpen: () => _openProduct(catalog.first)),
-                          ],
-                        ])),
-                  ),
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: _PinnedBar(
-                      extent: (wide ? 20 : 12) +
-                          10 +
-                          40 * scaledText.clamp(1.0, 2.5),
-                      color: colors.bg,
-                      child: Padding(
+              return RefreshIndicator(
+                  color: AppColors.brand,
+                  onRefresh: _refresh,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
+                      SliverPadding(
                         padding:
-                            EdgeInsets.only(top: wide ? 20 : 12, bottom: 10),
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          padding: EdgeInsets.symmetric(horizontal: edge),
-                          child: Row(children: [
-                            for (final category in categories)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 7),
-                                child: _CategoryButton(
-                                  label: category,
-                                  selected: selected == category,
-                                  onTap: () => ref
-                                      .read(selectedCategoryProvider.notifier)
-                                      .state = category,
-                                ),
-                              ),
-                          ]),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(edge, wide ? 8 : 2, edge, 7),
-                    sliver: SliverToBoxAdapter(
-                        child: Row(children: [
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(heading,
-                                style: AppText.heading.copyWith(
-                                    fontSize: wide ? 28 : 22,
-                                    letterSpacing: -0.5,
-                                    color: colors.ink,
-                                    height: 1.12)),
-                            if (products.isNotEmpty)
-                              Text(
-                                  '${products.length} ${products.length == 1 ? 'item' : 'items'}',
-                                  style: AppText.body.copyWith(
-                                      fontSize: 12.5,
-                                      color: colors.muted,
-                                      fontWeight: FontWeight.w600)),
-                          ])),
-                      if (products.isNotEmpty)
-                        TextButton(
-                          style:
-                              TextButton.styleFrom(foregroundColor: colors.ink),
-                          onPressed: () => Navigator.of(context).pushNamed(
-                              AppRoutes.seeAll,
-                              arguments: SeeAllArgs(
-                                  title: heading, products: products)),
-                          child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text('See all'),
-                                SizedBox(width: 4),
-                                Icon(Icons.arrow_forward_rounded, size: 16),
+                            EdgeInsets.fromLTRB(edge, wide ? 24 : 14, edge, 0),
+                        sliver: SliverToBoxAdapter(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                              Row(children: [
+                                Expanded(flex: 4, child: brand),
+                                if (wide) ...[
+                                  const SizedBox(width: 18),
+                                  Expanded(flex: 5, child: search),
+                                ],
+                                const SizedBox(width: 12),
+                                bell,
                               ]),
-                        ),
-                    ])),
-                  ),
-                  if (products.isEmpty)
-                    SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: AppEmptyState(
-                            icon: Icons.search_off,
-                            title: filtering
-                                ? 'No products found'
-                                : 'No products available',
-                            buttonText: filtering ? 'Clear filters' : null,
-                            onButtonPressed: filtering ? _clearFilters : null))
-                  else
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                          edge, 0, edge, 24 + MediaQuery.paddingOf(context).bottom),
-                      sliver: SliverGrid(
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: columns,
-                            crossAxisSpacing: gap,
-                            mainAxisSpacing: gap,
-                            mainAxisExtent: tileHeight),
-                        delegate: SliverChildBuilderDelegate(
-                          (context, i) => ProductCard(
-                              product: products[i],
-                              onTap: () => _openProduct(products[i])),
-                          childCount: products.length,
+                              if (!wide) ...[
+                                const SizedBox(height: 12),
+                                search
+                              ],
+                              if (!filtering && catalog.isNotEmpty) ...[
+                                SizedBox(height: wide ? 22 : 16),
+                                _ProductFeature(
+                                    product: catalog.first,
+                                    onOpen: () => _openProduct(catalog.first)),
+                              ],
+                            ])),
+                      ),
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: _PinnedBar(
+                          extent: (wide ? 20 : 12) +
+                              10 +
+                              40 * scaledText.clamp(1.0, 2.5),
+                          color: colors.bg,
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                                top: wide ? 20 : 12, bottom: 10),
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              padding: EdgeInsets.symmetric(horizontal: edge),
+                              child: Row(children: [
+                                for (final category in categories)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 7),
+                                    child: _CategoryButton(
+                                      label: category,
+                                      selected: selected == category,
+                                      onTap: () => ref
+                                          .read(
+                                              selectedCategoryProvider.notifier)
+                                          .state = category,
+                                    ),
+                                  ),
+                              ]),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              );
+                      SliverPadding(
+                        padding:
+                            EdgeInsets.fromLTRB(edge, wide ? 8 : 2, edge, 7),
+                        sliver: SliverToBoxAdapter(
+                            child: Row(children: [
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text(heading,
+                                    style: AppText.heading.copyWith(
+                                        fontSize: wide ? 28 : 22,
+                                        letterSpacing: -0.5,
+                                        color: colors.ink,
+                                        height: 1.12)),
+                                if (products.isNotEmpty)
+                                  Text(
+                                      '${products.length} ${products.length == 1 ? 'item' : 'items'}',
+                                      style: AppText.body.copyWith(
+                                          fontSize: 12.5,
+                                          color: colors.muted,
+                                          fontWeight: FontWeight.w600)),
+                              ])),
+                          if (products.isNotEmpty)
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                  foregroundColor: colors.ink),
+                              onPressed: () => Navigator.of(context).pushNamed(
+                                  AppRoutes.seeAll,
+                                  arguments: SeeAllArgs(
+                                      title: heading, products: products)),
+                              child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text('See all'),
+                                    SizedBox(width: 4),
+                                    Icon(Icons.arrow_forward_rounded, size: 16),
+                                  ]),
+                            ),
+                        ])),
+                      ),
+                      if (products.isEmpty)
+                        SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: AppEmptyState(
+                                icon: Icons.search_off,
+                                title: filtering
+                                    ? 'No products found'
+                                    : 'No products available',
+                                buttonText: filtering ? 'Clear filters' : null,
+                                onButtonPressed:
+                                    filtering ? _clearFilters : null))
+                      else
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(edge, 0, edge,
+                              24 + MediaQuery.paddingOf(context).bottom),
+                          sliver: SliverGrid(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: columns,
+                                    crossAxisSpacing: gap,
+                                    mainAxisSpacing: gap,
+                                    mainAxisExtent: tileHeight),
+                            delegate: SliverChildBuilderDelegate(
+                              (context, i) => ProductCard(
+                                  product: products[i],
+                                  onTap: () => _openProduct(products[i])),
+                              childCount: products.length,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ));
             }),
           ),
         ),
