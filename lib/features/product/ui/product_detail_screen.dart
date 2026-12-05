@@ -1,10 +1,15 @@
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/navigation/shell_navigation.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
+import 'package:ecommerce_app/features/product/provider/recently_viewed_provider.dart';
+import 'package:ecommerce_app/features/product/ui/product_shelf.dart';
 import 'package:ecommerce_app/core/widgets/app_dialog.dart';
 import 'package:ecommerce_app/core/widgets/app_snack_bar.dart';
 import 'package:ecommerce_app/features/cart/provider/cart_provider.dart';
 import 'package:ecommerce_app/features/product/model/product.dart';
 import 'package:ecommerce_app/features/product/ui/product_card.dart'
     show QuantityStepper;
+import 'package:ecommerce_app/core/widgets/skeleton.dart';
+import 'package:ecommerce_app/core/widgets/discount_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,13 +26,32 @@ class ProductDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
+  String? _size;
+  String? _color;
+  bool _showSizeError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final product = widget.product;
+    if (product.colors.isNotEmpty) _color = product.colors.first.name;
+    if (product.sizes.length == 1) _size = product.sizes.single;
+    Future.microtask(() {
+      if (mounted) {
+        ref.read(recentlyViewedIdsProvider.notifier).add(product.id);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final product = widget.product;
+    final key = _lineKey;
+    final related = ref.watch(relatedProductsProvider(product.id));
     final quantity = ref.watch(cartProvider.select((items) {
       for (final item in items) {
-        if (item.product.id == product.id) return item.quantity;
+        if (item.key == key) return item.quantity;
       }
       return 0;
     }));
@@ -39,11 +63,29 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       onDecrement: () => _decreaseQuantity(quantity),
       onIncrement: () => _increaseQuantity(quantity),
       desktop: desktop,
+      options: product.hasOptions
+          ? _OptionPickers(
+              product: product,
+              size: _size,
+              color: _color,
+              showSizeError: _showSizeError,
+              onSize: (value) => setState(() {
+                _size = value;
+                _showSizeError = false;
+              }),
+              onColor: (value) => setState(() => _color = value),
+            )
+          : null,
     );
     final cartButton = _CartButton(
       product: product,
       quantity: quantity,
+      needsSize: _needsSize,
       onAdd: () => _increaseQuantity(0),
+      onViewCart: () {
+        ref.read(shellTabProvider.notifier).state = 2;
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      },
     );
 
     return Scaffold(
@@ -87,6 +129,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             ),
                           ],
                         ),
+                        if (related.isNotEmpty) ...[
+                          const SizedBox(height: 40),
+                          ProductShelf(
+                              title: 'You may also like', products: related),
+                        ],
                       ],
                     ),
                   ),
@@ -145,6 +192,17 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
                   sliver: SliverToBoxAdapter(child: info),
                 ),
+                if (related.isNotEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.only(bottom: 28),
+                    sliver: SliverToBoxAdapter(
+                      child: ProductShelf(
+                        title: 'You may also like',
+                        products: related,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                      ),
+                    ),
+                  ),
               ],
             ),
       bottomNavigationBar: desktop
@@ -189,20 +247,38 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     );
   }
 
+  String get _lineKey =>
+      cartLineKey(widget.product.id, size: _size, color: _color);
+
+  bool get _needsSize => widget.product.sizes.isNotEmpty && _size == null;
+
   void _increaseQuantity(int currentQuantity) {
     final product = widget.product;
-    if (currentQuantity == 0) {
-      ref.read(cartControllerProvider).addProduct(product);
-      AppSnackBar.success(context, '${product.name} added to cart');
+    if (_needsSize) {
+      setState(() => _showSizeError = true);
+      AppSnackBar.error(context, 'Please choose a size first');
       return;
     }
-    ref.read(cartControllerProvider).incrementQuantity(product.id);
+    if (currentQuantity == 0) {
+      ref
+          .read(cartControllerProvider)
+          .addProduct(product, size: _size, color: _color);
+      final options = optionsLabel(size: _size, color: _color);
+      AppSnackBar.success(
+          context,
+          options == null
+              ? '${product.name} added to cart'
+              : '${product.name} ($options) added to cart');
+      return;
+    }
+    ref.read(cartControllerProvider).incrementQuantity(_lineKey);
   }
 
   Future<void> _decreaseQuantity(int currentQuantity) async {
     if (currentQuantity <= 0) return;
+    final key = _lineKey;
     if (currentQuantity > 1) {
-      ref.read(cartControllerProvider).decrementQuantity(widget.product.id);
+      ref.read(cartControllerProvider).decrementQuantity(key);
       return;
     }
     final shouldRemove = await AppDialog.showConfirm(
@@ -214,7 +290,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       cancelText: 'Keep',
     );
     if (!shouldRemove || !mounted) return;
-    ref.read(cartControllerProvider).removeProduct(widget.product.id);
+    ref.read(cartControllerProvider).removeProduct(key);
     AppSnackBar.success(context, 'Item removed from your cart');
   }
 }
@@ -231,6 +307,7 @@ class _ProductImage extends StatelessWidget {
       tag: 'product-image-${product.id}',
       child: Image.asset(
         product.imageAsset,
+        frameBuilder: loadingImageFrame,
         fit: BoxFit.cover,
         excludeFromSemantics: true,
         errorBuilder: (context, error, stack) => ColoredBox(
@@ -245,16 +322,23 @@ class _ProductImage extends StatelessWidget {
 class _CartButton extends StatelessWidget {
   final Product product;
   final int quantity;
+  final bool needsSize;
   final VoidCallback onAdd;
+  final VoidCallback? onViewCart;
 
-  const _CartButton(
-      {required this.product, required this.quantity, required this.onAdd});
+  const _CartButton({
+    required this.product,
+    required this.quantity,
+    required this.onAdd,
+    this.needsSize = false,
+    this.onViewCart,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return FilledButton.icon(
-      onPressed: quantity == 0 ? onAdd : null,
+      onPressed: quantity == 0 ? onAdd : onViewCart,
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
         backgroundColor: AppColors.brandDark,
@@ -266,9 +350,15 @@ class _CartButton extends StatelessWidget {
             AppText.body.copyWith(fontWeight: FontWeight.w800, fontSize: 16),
       ),
       icon: Icon(
-          quantity == 0 ? Icons.shopping_bag_outlined : Icons.check_rounded,
+          quantity == 0
+              ? Icons.shopping_bag_outlined
+              : Icons.arrow_forward_rounded,
           size: 20),
-      label: Text(quantity == 0 ? 'Add to Cart' : 'In Cart ($quantity)'),
+      label: Text(quantity > 0
+          ? 'View cart ($quantity)'
+          : needsSize
+              ? 'Select a size'
+              : 'Add to Cart'),
     );
   }
 }
@@ -279,6 +369,7 @@ class _ProductInfo extends StatelessWidget {
   final VoidCallback onDecrement;
   final VoidCallback onIncrement;
   final bool desktop;
+  final Widget? options;
 
   const _ProductInfo({
     required this.product,
@@ -286,6 +377,7 @@ class _ProductInfo extends StatelessWidget {
     required this.onDecrement,
     required this.onIncrement,
     required this.desktop,
+    this.options,
   });
 
   @override
@@ -355,21 +447,7 @@ class _ProductInfo extends StatelessWidget {
                     fontSize: 16,
                     decoration: TextDecoration.lineThrough),
               ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.brandDark,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  child: Text(
-                    'Save ${product.discountPercent}%',
-                    style: AppText.label
-                        .copyWith(color: Colors.white, fontSize: 12.5),
-                  ),
-                ),
-              ),
+              DiscountBadge.save(percent: product.discountPercent),
             ],
           ],
         ),
@@ -395,6 +473,10 @@ class _ProductInfo extends StatelessWidget {
                     subtitle: 'Protected')),
           ],
         ),
+        if (options != null) ...[
+          const SizedBox(height: 22),
+          options!,
+        ],
         const SizedBox(height: 23),
         Divider(height: 1, color: colors.line),
         const SizedBox(height: 20),
@@ -466,6 +548,206 @@ class _Perk extends StatelessWidget {
               style: AppText.body
                   .copyWith(color: colors.muted, fontSize: 11.5, height: 1.3)),
         ],
+      ),
+    );
+  }
+}
+
+class _OptionPickers extends StatelessWidget {
+  final Product product;
+  final String? size;
+  final String? color;
+  final bool showSizeError;
+  final ValueChanged<String> onSize;
+  final ValueChanged<String> onColor;
+
+  const _OptionPickers({
+    required this.product,
+    required this.size,
+    required this.color,
+    required this.showSizeError,
+    required this.onSize,
+    required this.onColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final heading = AppText.body
+        .copyWith(fontSize: 15, color: colors.ink, fontWeight: FontWeight.w800);
+    final value = AppText.body.copyWith(
+        fontSize: 14, color: colors.muted, fontWeight: FontWeight.w600);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (product.colors.isNotEmpty) ...[
+          Text.rich(TextSpan(children: [
+            TextSpan(text: 'Color  ', style: heading),
+            TextSpan(text: color ?? '', style: value),
+          ])),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              for (final option in product.colors)
+                _Swatch(
+                  option: option,
+                  selected: option.name == color,
+                  onTap: () => onColor(option.name),
+                ),
+            ],
+          ),
+        ],
+        if (product.colors.isNotEmpty && product.sizes.isNotEmpty)
+          const SizedBox(height: 20),
+        if (product.sizes.isNotEmpty) ...[
+          Row(
+            children: [
+              Text('Size', style: heading),
+              const SizedBox(width: 8),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: showSizeError
+                      ? Text('Please choose a size',
+                          key: const ValueKey('error'),
+                          style: AppText.body.copyWith(
+                              fontSize: 13,
+                              color: Colors.redAccent,
+                              fontWeight: FontWeight.w700))
+                      : Text(size == null ? 'EU' : 'EU $size',
+                          key: const ValueKey('value'), style: value),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in product.sizes)
+                _SizeChip(
+                  label: option,
+                  selected: option == size,
+                  error: showSizeError,
+                  onTap: () => onSize(option),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  final ProductColor option;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _Swatch({
+    required this.option,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final fill = Color(option.value);
+    final light = fill.computeLuminance() > 0.6;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: option.name,
+      child: Tooltip(
+        message: option.name,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: 40,
+            height: 40,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? AppColors.brand : Colors.transparent,
+                width: 2,
+              ),
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: fill,
+                shape: BoxShape.circle,
+                border: Border.all(color: colors.line),
+              ),
+              child: selected
+                  ? Icon(Icons.check_rounded,
+                      size: 18, color: light ? Colors.black87 : Colors.white)
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SizeChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final bool error;
+  final VoidCallback onTap;
+
+  const _SizeChip({
+    required this.label,
+    required this.selected,
+    required this.error,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Size $label',
+      child: Material(
+        color: selected ? AppColors.brandDark : colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: selected
+                ? AppColors.brandDark
+                : error
+                    ? Colors.redAccent
+                    : colors.line,
+            width: error && !selected ? 1.4 : 1,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: SizedBox(
+            width: 56,
+            height: 46,
+            child: Center(
+              child: Text(
+                label,
+                style: AppText.body.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? Colors.white : colors.ink,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 
 class LiquidGlassStyleEffect extends StatelessWidget {
   final Widget child;

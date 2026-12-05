@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'liquid_glass_style_effect.dart';
 
 class AppIconButton extends StatelessWidget {

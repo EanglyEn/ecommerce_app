@@ -36,8 +36,8 @@ void main() {
       expect(p.rating, greaterThanOrEqualTo(4.5));
       expect(p.hasDiscount, isTrue);
     }
-    expect(const ProductFilters(minRating: 4.5, onSaleOnly: true).activeCount,
-        2);
+    expect(
+        const ProductFilters(minRating: 4.5, onSaleOnly: true).activeCount, 2);
   });
 
   testWidgets('sort sheet reorders the home grid and clear filters resets it',

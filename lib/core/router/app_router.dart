@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:ecommerce_app/features/order/model/order.dart';
 import 'package:ecommerce_app/features/product/model/product.dart';
 
-import '../main_shell.dart';
+import 'package:ecommerce_app/core/navigation/main_shell.dart';
 
 import 'package:ecommerce_app/features/product/ui/product_detail_screen.dart';
 import 'package:ecommerce_app/features/product/ui/see_all_products_screen.dart';

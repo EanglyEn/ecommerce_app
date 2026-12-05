@@ -1,3 +1,5 @@
+import 'package:ecommerce_app/features/cart/provider/cart_provider.dart';
+import 'package:ecommerce_app/features/checkout/model/pricing.dart';
 import 'package:ecommerce_app/core/storage/shopping_store.dart';
 import 'package:ecommerce_app/features/auth/provider/auth_provider.dart';
 import 'package:ecommerce_app/features/notification/model/notification.dart';
@@ -22,16 +24,25 @@ class CheckoutController {
         return data;
       }
       final now = DateTime.now();
+      final quote = CartQuote.of(data.cart, _ref.read(appliedPromoProvider));
       final order = Order(
         id: 'DEMO-${now.microsecondsSinceEpoch}',
         date: now,
         status: OrderStatus.processing,
         items: [
           for (final item in data.cart)
-            OrderItem(product: item.product, quantity: item.quantity)
+            OrderItem(
+                product: item.product,
+                quantity: item.quantity,
+                size: item.size,
+                color: item.color)
         ],
-        total: data.cart.fold<double>(0, (sum, item) => sum + item.totalPrice),
+        total: quote.total,
         paymentMethod: method,
+        subtotal: quote.subtotal,
+        discount: quote.promoDiscount,
+        shipping: quote.shipping,
+        promoCode: quote.promo?.code,
       );
       saved = order;
       final notice = Notification(
@@ -56,6 +67,7 @@ class CheckoutController {
         },
       );
     });
+    if (saved != null) _ref.read(appliedPromoProvider.notifier).state = null;
     return saved;
   }
 }

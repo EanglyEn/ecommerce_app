@@ -1,4 +1,4 @@
-import 'package:ecommerce_app/app/router/app_router.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -4,7 +4,7 @@ import 'package:ecommerce_app/core/widgets/liquid_glass_style_effect.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 
 class ImagePickerOption extends StatefulWidget {
   final IconData icon;

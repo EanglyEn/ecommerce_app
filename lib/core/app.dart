@@ -4,11 +4,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
-import 'router/app_router.dart';
-import 'theme/theme.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'package:ecommerce_app/features/settings/provider/settings_provider.dart';
-import '../core/localization/app_localizations.dart';
-import '../core/widgets/animated_glass_background.dart';
+import 'package:ecommerce_app/core/localization/app_localizations.dart';
+import 'package:ecommerce_app/core/widgets/animated_glass_background.dart';
 
 class MyApp extends ConsumerWidget {
   const MyApp({super.key});
@@ -19,7 +19,7 @@ class MyApp extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
 
     return MaterialApp(
-      title: 'Ecommerce App',
+      title: 'Eangly Store',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const _AppScrollBehavior(),
       builder: (context, child) => LiquidGlassView(

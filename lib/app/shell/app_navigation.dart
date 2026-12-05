@@ -1,115 +1,19 @@
 // ignore_for_file: deprecated_member_use
 
-import 'package:ecommerce_app/features/category/ui/category_screen.dart';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ecommerce_app/features/cart/provider/cart_provider.dart';
-import 'package:ecommerce_app/app/theme/theme.dart';
-import 'package:ecommerce_app/features/profile/ui/profile_screen.dart';
-import 'package:ecommerce_app/features/cart/ui/cart_screen.dart';
-import 'package:ecommerce_app/features/home/ui/home_screen.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 
-final shellTabProvider = StateProvider<int>((ref) => 0);
-
-void goShopping(BuildContext context, WidgetRef ref) {
-  ref.read(shellTabProvider.notifier).state = 0;
-  Navigator.of(context).popUntil((route) => route.isFirst);
-}
-
-class MainShell extends ConsumerStatefulWidget {
-  const MainShell({super.key});
-
-  @override
-  ConsumerState<MainShell> createState() => _MainShellState();
-}
-
-class _MainShellState extends ConsumerState<MainShell> {
-  void _goTo(int index) {
-    ref.read(shellTabProvider.notifier).state = index;
-  }
-
-  @override
-  Widget build(
-    BuildContext context,
-  ) {
-    final tab = ref.watch(shellTabProvider);
-    final cartCount = ref.watch(
-      cartItemCountProvider,
-    );
-
-    final width = MediaQuery.sizeOf(
-      context,
-    ).width;
-
-    final isDesktop = width >= 1024;
-
-    final screens = [
-      const HomeScreen(),
-      const ExploreScreen(),
-      const CartScreen(),
-      const AccountScreen(),
-    ];
-
-    return Scaffold(
-      extendBody: true,
-      backgroundColor: Colors.transparent,
-      body: isDesktop
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _DesktopSidebar(
-                  currentIndex: tab,
-                  cartCount: cartCount,
-                  onTap: _goTo,
-                ),
-                Expanded(
-                  child: IndexedStack(
-                    index: tab,
-                    children: [
-                      for (int i = 0; i < screens.length; i++)
-                        HeroMode(
-                          enabled: i == tab,
-                          child: screens[i],
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            )
-          : IndexedStack(
-              index: tab,
-              children: [
-                for (int i = 0; i < screens.length; i++)
-                  HeroMode(
-                    enabled: i == tab,
-                    child: screens[i],
-                  ),
-              ],
-            ),
-      bottomNavigationBar: isDesktop
-          ? null
-          : _MobileNavigationBar(
-              currentIndex: tab,
-              cartCount: cartCount,
-              onTap: _goTo,
-            ),
-    );
-  }
-}
-
-// =============================================================================
-// DESKTOP SIDEBAR
-// =============================================================================
-
-class _DesktopSidebar extends StatelessWidget {
+class AppSidebar extends StatelessWidget {
   final int currentIndex;
   final int cartCount;
   final ValueChanged<int> onTap;
 
-  const _DesktopSidebar({
+  const AppSidebar({
+    super.key,
     required this.currentIndex,
     required this.cartCount,
     required this.onTap,
@@ -350,8 +254,9 @@ class _DesktopNavItem extends StatelessWidget {
   }
 }
 
-class _MobileNavigationBar extends StatelessWidget {
-  const _MobileNavigationBar({
+class AppBottomBar extends StatelessWidget {
+  const AppBottomBar({
+    super.key,
     required this.currentIndex,
     required this.cartCount,
     required this.onTap,
@@ -388,12 +293,14 @@ class _MobileNavigationBar extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(30),
                 child: BackdropFilter(
+                  enabled: !kIsWeb,
                   filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                   child: Container(
                     height: 64,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
-                      color: colors.surface.withValues(alpha: 0.86),
+                      color: colors.surface
+                          .withValues(alpha: kIsWeb ? 0.97 : 0.86),
                       borderRadius: BorderRadius.circular(30),
                       border: Border.all(
                           color: dark

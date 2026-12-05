@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:ecommerce_app/features/product/ui/home_skeleton.dart';
+import 'package:ecommerce_app/features/product/ui/product_card.dart';
 import 'package:ecommerce_app/core/storage/preferences_provider.dart';
 import 'package:ecommerce_app/features/home/ui/home_screen.dart';
 import 'package:ecommerce_app/features/product/data/product_source.dart';
@@ -50,4 +54,38 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('home shows the skeleton until products arrive', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final source = _SlowSource();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWithValue(prefs),
+        productSourceProvider.overrideWithValue(source),
+      ],
+      child: const MaterialApp(home: HomeScreen()),
+    ));
+    await tester.pump();
+
+    expect(find.byType(HomeSkeleton), findsOneWidget);
+    expect(find.byType(ProductCard), findsNothing);
+
+    source.completer.complete(TestProductSource.products);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(HomeSkeleton), findsNothing);
+    expect(find.byType(ProductCard), findsWidgets);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+}
+
+class _SlowSource implements ProductSource {
+  final completer = Completer<List<Product>>();
+
+  @override
+  Future<List<Product>> fetchProducts() => completer.future;
 }

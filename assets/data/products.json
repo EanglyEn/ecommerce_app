@@ -7,7 +7,21 @@
     "imageUrl": "assets/store/photo-1505740420928-5e560c06d30e.jpg",
     "category": "Electronics",
     "rating": 4.6,
-    "discountPercent": 15
+    "discountPercent": 15,
+    "colors": [
+      {
+        "name": "Midnight Black",
+        "hex": "#1F1F24"
+      },
+      {
+        "name": "Silver",
+        "hex": "#C9CBD1"
+      },
+      {
+        "name": "Rose",
+        "hex": "#E8A0AE"
+      }
+    ]
   },
   {
     "id": "p3",
@@ -17,7 +31,21 @@
     "imageUrl": "assets/store/photo-1523275335684-37898b6baf30.jpg",
     "category": "Electronics",
     "rating": 4.8,
-    "discountPercent": 10
+    "discountPercent": 10,
+    "colors": [
+      {
+        "name": "White",
+        "hex": "#F2F2F2"
+      },
+      {
+        "name": "Black",
+        "hex": "#222226"
+      },
+      {
+        "name": "Ocean Blue",
+        "hex": "#2E6FB7"
+      }
+    ]
   },
   {
     "id": "p9",
@@ -77,7 +105,25 @@
     "imageUrl": "assets/store/photo-1542291026-7eec264c27ff.jpg",
     "category": "Footwear",
     "rating": 4.3,
-    "discountPercent": 0
+    "discountPercent": 0,
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44"
+    ],
+    "colors": [
+      {
+        "name": "Red",
+        "hex": "#C8312F"
+      },
+      {
+        "name": "Black",
+        "hex": "#222226"
+      }
+    ]
   },
   {
     "id": "p14",
@@ -87,7 +133,25 @@
     "imageUrl": "assets/store/photo-1525966222134-fcfa99b8ae77.jpg",
     "category": "Footwear",
     "rating": 4.5,
-    "discountPercent": 10
+    "discountPercent": 10,
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44"
+    ],
+    "colors": [
+      {
+        "name": "Burgundy",
+        "hex": "#7A1F2B"
+      },
+      {
+        "name": "White",
+        "hex": "#F2F2F2"
+      }
+    ]
   },
   {
     "id": "p15",
@@ -97,7 +161,15 @@
     "imageUrl": "assets/store/photo-1552346154-21d32810aba3.jpg",
     "category": "Footwear",
     "rating": 4.6,
-    "discountPercent": 0
+    "discountPercent": 0,
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44"
+    ]
   },
   {
     "id": "p16",
@@ -107,7 +179,25 @@
     "imageUrl": "assets/store/photo-1495555961986-6d4c1ecb7be3.jpg",
     "category": "Footwear",
     "rating": 4.2,
-    "discountPercent": 18
+    "discountPercent": 18,
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44"
+    ],
+    "colors": [
+      {
+        "name": "Black",
+        "hex": "#222226"
+      },
+      {
+        "name": "Cream",
+        "hex": "#EFE6D2"
+      }
+    ]
   },
   {
     "id": "p4",
@@ -117,7 +207,21 @@
     "imageUrl": "assets/store/photo-1553062407-98eeb64c6a62.jpg",
     "category": "Accessories",
     "rating": 4.4,
-    "discountPercent": 0
+    "discountPercent": 0,
+    "colors": [
+      {
+        "name": "Charcoal",
+        "hex": "#3A3B40"
+      },
+      {
+        "name": "Olive",
+        "hex": "#6B7044"
+      },
+      {
+        "name": "Sand",
+        "hex": "#CDB98F"
+      }
+    ]
   },
   {
     "id": "p5",
@@ -197,7 +301,21 @@
     "imageUrl": "assets/store/photo-1599447421416-3414500d18a5.jpg",
     "category": "Fitness",
     "rating": 4.7,
-    "discountPercent": 12
+    "discountPercent": 12,
+    "colors": [
+      {
+        "name": "Lavender",
+        "hex": "#A99BD6"
+      },
+      {
+        "name": "Teal",
+        "hex": "#2F8F8A"
+      },
+      {
+        "name": "Graphite",
+        "hex": "#45464C"
+      }
+    ]
   },
   {
     "id": "p21",
@@ -227,6 +345,20 @@
     "imageUrl": "assets/store/photo-1602143407151-7111542de6e8.jpg",
     "category": "Fitness",
     "rating": 4.5,
-    "discountPercent": 15
+    "discountPercent": 15,
+    "colors": [
+      {
+        "name": "Clear",
+        "hex": "#DCE6EC"
+      },
+      {
+        "name": "Pink",
+        "hex": "#F2A7BE"
+      },
+      {
+        "name": "Navy",
+        "hex": "#273A63"
+      }
+    ]
   }
 ]

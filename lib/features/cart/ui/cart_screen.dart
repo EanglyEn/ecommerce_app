@@ -1,14 +1,19 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:ecommerce_app/features/cart/provider/cart_provider.dart';
+import 'package:ecommerce_app/core/widgets/motion.dart';
+import 'package:ecommerce_app/core/widgets/skeleton.dart';
 import 'package:flutter/material.dart' hide Notification;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ecommerce_app/app/main_shell.dart';
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/navigation/shell_navigation.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'package:ecommerce_app/core/widgets/app_dialog.dart';
 import 'package:ecommerce_app/core/widgets/app_empty_state.dart';
 import 'package:ecommerce_app/core/widgets/app_snack_bar.dart';
+import 'package:ecommerce_app/features/product/model/product.dart';
+import 'package:ecommerce_app/features/checkout/model/pricing.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
 
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
@@ -16,7 +21,7 @@ class CartScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cartItems = ref.watch(cartProvider);
-    final total = ref.watch(cartTotalProvider);
+    final quote = ref.watch(cartQuoteProvider);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -64,7 +69,7 @@ class CartScreen extends ConsumerWidget {
                     (item) => Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Dismissible(
-                        key: ValueKey('cart-${item.product.id}'),
+                        key: ValueKey('cart-${item.key}'),
                         direction: DismissDirection.endToStart,
                         background: Container(
                           alignment: Alignment.centerRight,
@@ -90,7 +95,7 @@ class CartScreen extends ConsumerWidget {
                           final product = item.product;
                           final quantity = item.quantity;
                           final controller = ref.read(cartControllerProvider);
-                          controller.removeProduct(product.id);
+                          controller.removeProduct(item.key);
                           final messenger = ScaffoldMessenger.of(context);
                           messenger.hideCurrentSnackBar();
                           messenger.showSnackBar(SnackBar(
@@ -99,6 +104,8 @@ class CartScreen extends ConsumerWidget {
                               label: 'Undo',
                               textColor: AppColors.brand,
                               onPressed: () => controller.addProduct(product,
+                                  size: item.size,
+                                  color: item.color,
                                   quantity: quantity),
                             ),
                           ));
@@ -107,7 +114,7 @@ class CartScreen extends ConsumerWidget {
                           item: item,
                           onIncrement: () {
                             ref.read(cartControllerProvider).incrementQuantity(
-                                  item.product.id,
+                                  item.key,
                                 );
                           },
                           onDecrement: () async {
@@ -119,7 +126,7 @@ class CartScreen extends ConsumerWidget {
                               ref
                                   .read(cartControllerProvider)
                                   .decrementQuantity(
-                                    item.product.id,
+                                    item.key,
                                   );
 
                               return;
@@ -143,7 +150,7 @@ class CartScreen extends ConsumerWidget {
                             if (!shouldRemove) return;
 
                             ref.read(cartControllerProvider).removeProduct(
-                                  item.product.id,
+                                  item.key,
                                 );
 
                             if (!context.mounted) return;
@@ -158,11 +165,9 @@ class CartScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  _OrderSummary(
-                    subtotal: cartItems.fold(
-                        0.0, (sum, i) => sum + i.product.price * i.quantity),
-                    total: total,
-                  ),
+                  const _PromoField(),
+                  const SizedBox(height: 12),
+                  _OrderSummary(quote: quote),
                 ],
               );
             }),
@@ -179,56 +184,171 @@ class CartScreen extends ConsumerWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 752),
                 child: _CheckoutBar(
-                  total: total,
+                  total: quote.total,
                   itemCount: cartItems.length,
-                  onCheckout: () {
-                    _checkout(
-                      context,
-                      ref,
-                      total,
-                    );
-                  },
+                  onCheckout: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.payment),
                 ),
               ),
             ),
     );
   }
-
-  // ===========================================================================
-  // CHECKOUT
-  // ===========================================================================
-
-  Future<void> _checkout(
-    BuildContext context,
-    WidgetRef ref,
-    double total,
-  ) async {
-    final shouldCheckout = await AppDialog.showConfirm(
-      context,
-      title: 'Continue to demo checkout?',
-      message: 'Your total is \$${total.toStringAsFixed(2)}. '
-          'You can save a simulated order on this device.',
-      confirmText: 'Continue',
-      cancelText: 'Cancel',
-    );
-
-    if (!shouldCheckout) return;
-
-    if (!context.mounted) return;
-    Navigator.of(context).pushNamed('/payment');
-  }
 }
 
-class _OrderSummary extends StatelessWidget {
-  final double subtotal;
-  final double total;
+class _PromoField extends ConsumerStatefulWidget {
+  const _PromoField();
 
-  const _OrderSummary({required this.subtotal, required this.total});
+  @override
+  ConsumerState<_PromoField> createState() => _PromoFieldState();
+}
+
+class _PromoFieldState extends ConsumerState<_PromoField> {
+  final _controller = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _apply() {
+    final code = _controller.text.trim();
+    if (code.isEmpty) return;
+    final promo = StorePricing.find(code);
+    if (promo == null) {
+      setState(() => _error = 'That code isn\'t valid.');
+      return;
+    }
+    final subtotal = ref.read(cartQuoteProvider).subtotal;
+    if (subtotal < promo.minSubtotal) {
+      setState(() => _error =
+          '${promo.code} needs an order over \$${promo.minSubtotal.toStringAsFixed(0)}.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    ref.read(appliedPromoProvider.notifier).state = promo;
+    _controller.clear();
+    setState(() => _error = null);
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final savings = subtotal - total;
+    final quote = ref.watch(cartQuoteProvider);
+    final selected = ref.watch(appliedPromoProvider);
+
+    if (selected != null) {
+      final active = quote.promo != null;
+      return Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+        decoration: BoxDecoration(
+          color: (active ? AppColors.success : Colors.orange)
+              .withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+              color: (active ? AppColors.success : Colors.orange)
+                  .withValues(alpha: 0.45)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+                active ? Icons.local_offer_rounded : Icons.info_outline_rounded,
+                size: 20,
+                color: active ? AppColors.success : Colors.orange),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(selected.code,
+                      style: AppText.body.copyWith(
+                          color: colors.ink,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.4)),
+                  Text(
+                      active
+                          ? selected.description
+                          : 'Add \$${(selected.minSubtotal - quote.subtotal).toStringAsFixed(2)} more to use this code',
+                      style: AppText.body
+                          .copyWith(color: colors.muted, fontSize: 12.5)),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Remove code',
+              style: IconButton.styleFrom(backgroundColor: Colors.transparent),
+              onPressed: () =>
+                  ref.read(appliedPromoProvider.notifier).state = null,
+              icon: Icon(Icons.close_rounded, color: colors.muted, size: 20),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                textCapitalization: TextCapitalization.characters,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _apply(),
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                decoration: InputDecoration(
+                  hintText: 'Promo code',
+                  prefixIcon: const Icon(Icons.local_offer_outlined),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(
+                        color: _error == null ? colors.line : Colors.redAccent),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(
+              height: 52,
+              child: FilledButton(
+                onPressed: _apply,
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.ink,
+                  foregroundColor: colors.surface,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                ),
+                child: const Text('Apply'),
+              ),
+            ),
+          ],
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 6, top: 6),
+            child: Text(_error!,
+                style: AppText.body
+                    .copyWith(color: Colors.redAccent, fontSize: 12.5)),
+          ),
+      ],
+    );
+  }
+}
+
+class _OrderSummary extends StatelessWidget {
+  final CartQuote quote;
+
+  const _OrderSummary({required this.quote});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final savings = quote.productSavings;
     Widget row(String label, String value, {Color? color, bool bold = false}) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
@@ -269,15 +389,45 @@ class _OrderSummary extends StatelessWidget {
                     fontSize: 16,
                     fontWeight: FontWeight.w800)),
           ),
-          row('Subtotal', '\$${subtotal.toStringAsFixed(2)}'),
+          row('Subtotal', '\$${quote.listPrice.toStringAsFixed(2)}'),
           if (savings > 0.004)
-            row('You save', '-\$${savings.toStringAsFixed(2)}',
+            row('Sale savings', '-\$${savings.toStringAsFixed(2)}',
                 color: AppColors.success),
+          if (quote.promo != null && quote.promoDiscount > 0)
+            row('Promo ${quote.promo!.code}',
+                '-\$${quote.promoDiscount.toStringAsFixed(2)}',
+                color: AppColors.success),
+          row(
+            'Shipping',
+            quote.shipping == 0
+                ? 'Free'
+                : '\$${quote.shipping.toStringAsFixed(2)}',
+            color: quote.shipping == 0 ? AppColors.success : null,
+          ),
+          if (quote.untilFreeShipping > 0) ...[
+            const SizedBox(height: 4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                minHeight: 5,
+                value: (1 -
+                        quote.untilFreeShipping / StorePricing.freeShippingFrom)
+                    .clamp(0.0, 1.0),
+                backgroundColor: colors.line,
+                color: AppColors.brand,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Add \$${quote.untilFreeShipping.toStringAsFixed(2)} more for free shipping',
+              style: AppText.body.copyWith(color: colors.muted, fontSize: 12.5),
+            ),
+          ],
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Divider(height: 1, color: colors.line),
           ),
-          row('Total', '\$${total.toStringAsFixed(2)}', bold: true),
+          row('Total', '\$${quote.total.toStringAsFixed(2)}', bold: true),
         ],
       ),
     );
@@ -324,7 +474,7 @@ class _CartHeader extends StatelessWidget {
 // =============================================================================
 
 class _CartItemCard extends StatelessWidget {
-  final dynamic item;
+  final CartItem item;
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
 
@@ -369,7 +519,9 @@ class _CartItemCard extends StatelessWidget {
               color: AppColors.of(context).bg,
               child: Image.asset(
                 product.imageAsset,
+                frameBuilder: loadingImageFrame,
                 fit: BoxFit.cover,
+                cacheWidth: decodeWidth(context, 82),
                 errorBuilder: (_, __, ___) {
                   return Center(
                     child: Icon(
@@ -415,6 +567,19 @@ class _CartItemCard extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
+                if (item.options != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    item.options!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.body.copyWith(
+                      color: AppColors.of(context).muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 5),
 

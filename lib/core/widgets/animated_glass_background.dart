@@ -1,73 +1,52 @@
 import 'package:flutter/material.dart';
 
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 
-/// Shifting diagonal gradient background — same four-color sweep used in
-/// the CSS preview, for testing glass effects (specular highlights, blur)
-/// against a moving colorful backdrop.
-class AnimatedGlassBackground extends StatefulWidget {
+class AnimatedGlassBackground extends StatelessWidget {
   final Widget child;
-  final List<Color>? colors;
-  final Duration duration;
 
-  const AnimatedGlassBackground({
-    super.key,
-    required this.child,
-    this.colors,
-    this.duration = const Duration(seconds: 12),
-  });
-
-  @override
-  State<AnimatedGlassBackground> createState() =>
-      _AnimatedGlassBackgroundState();
-}
-
-class _AnimatedGlassBackgroundState extends State<AnimatedGlassBackground>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration)
-      ..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  const AnimatedGlassBackground({super.key, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    final themeColors = AppColors.of(context);
-    final palette = widget.colors ?? [
-      themeColors.bg,
-      Color.alphaBlend(AppColors.brand.withValues(alpha: 0.10), themeColors.bg),
-      Color.alphaBlend(AppColors.add.withValues(alpha: 0.08), themeColors.bg),
-      themeColors.bg,
-    ];
+    final colors = AppColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final t = _controller.value;
-        final begin = Alignment.lerp(Alignment.topLeft, Alignment.bottomRight, t)!;
-        final end = Alignment.lerp(Alignment.bottomRight, Alignment.topLeft, t)!;
-
-        return DecoratedBox(
+    Widget glow(Alignment center, Color color, double alpha, double radius) {
+      return Positioned.fill(
+        child: DecoratedBox(
           decoration: BoxDecoration(
-            color: themeColors.bg,
-            gradient: LinearGradient(
-              begin: begin,
-              end: end,
-              colors: palette,
+            gradient: RadialGradient(
+              center: center,
+              radius: radius,
+              colors: [
+                color.withValues(alpha: alpha),
+                color.withValues(alpha: alpha * 0.35),
+                color.withValues(alpha: 0),
+              ],
+              stops: const [0, 0.45, 1],
             ),
           ),
-          child: widget.child,
-        );
-      },
+        ),
+      );
+    }
+
+    return RepaintBoundary(
+      child: ColoredBox(
+        color: colors.bg,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            glow(const Alignment(1.05, -1.1), AppColors.brand,
+                dark ? 0.20 : 0.15, 1.15),
+            glow(const Alignment(-1.1, 0.45), AppColors.add,
+                dark ? 0.16 : 0.09, 1.05),
+            glow(const Alignment(0.35, 1.25), AppColors.amber,
+                dark ? 0.08 : 0.07, 0.9),
+            child,
+          ],
+        ),
+      ),
     );
   }
 }

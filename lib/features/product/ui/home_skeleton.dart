@@ -1,434 +1,134 @@
 import 'package:flutter/material.dart';
-import 'package:shimmer/shimmer.dart';
 
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/layout/app_layout.dart';
+import 'package:ecommerce_app/core/widgets/skeleton.dart';
+import 'package:ecommerce_app/features/product/ui/product_skeleton.dart';
 
 class HomeSkeleton extends StatelessWidget {
   const HomeSkeleton({super.key});
 
-  static const Color _baseColor = Color(0xFFE9E9ED);
-  static const Color _highlightColor = Color(0xFFF7F7F8);
-
-  Widget _skeleton({
-    double? width,
-    required double height,
-    double radius = 12,
-  }) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: _baseColor,
-        borderRadius: BorderRadius.circular(radius),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Shimmer.fromColors(
-      baseColor: dark ? colors.line : _baseColor,
-      highlightColor: dark ? colors.surface : _highlightColor,
-      period: const Duration(milliseconds: 1500),
-      child: CustomScrollView(
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          // ============================================================
-          // HEADER
-          // ============================================================
+    final sidebar = AppLayout.hasNavigationChrome(context);
+    final topBar = AppLayout.of(context) == ShellLayout.topBar;
+    return Semantics(
+      label: 'Loading products',
+      liveRegion: true,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1400),
+          child: LayoutBuilder(builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 740;
+            final edge = wide ? 28.0 : 16.0;
+            final width = constraints.maxWidth - edge * 2;
+            final columns = width >= 1210
+                ? 5
+                : width >= 900
+                    ? 4
+                    : width >= 610
+                        ? 3
+                        : 2;
+            final gap = wide ? 18.0 : 12.0;
+            final tileWidth = (width - gap * (columns - 1)) / columns;
+            final scaledText = MediaQuery.textScalerOf(context).scale(14) / 14;
+            final tileHeight =
+                tileWidth * 0.98 + 108 * scaledText.clamp(1.0, 2.5);
 
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                12,
-                16,
-                0,
-              ),
-              child: Row(
+            final brand = Row(children: [
+              if (!sidebar) ...[
+                const SkeletonBox(width: 42, height: 42, radius: 12),
+                const SizedBox(width: 11),
+              ],
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _skeleton(
-                    width: 44,
-                    height: 44,
-                    radius: 22,
-                  ),
-
-                  const SizedBox(width: 12),
-
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
-                      children: [
-                        _skeleton(
-                          width: 60,
-                          height: 9,
-                          radius: 5,
-                        ),
-                        const SizedBox(height: 7),
-                        _skeleton(
-                          width: 145,
-                          height: 13,
-                          radius: 6,
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  _skeleton(
-                    width: 44,
-                    height: 44,
-                    radius: 15,
-                  ),
+                  SkeletonBox(width: 130, height: 18, radius: 7),
+                  SizedBox(height: 7),
+                  SkeletonBox(width: 90, height: 10, radius: 5),
                 ],
               ),
-            ),
-          ),
+            ]);
+            const search = Row(children: [
+              Expanded(child: SkeletonBox(height: 48, radius: 16)),
+              SizedBox(width: 10),
+              SkeletonBox(width: 48, height: 48, radius: 16),
+            ]);
 
-          // ============================================================
-          // SEARCH
-          // ============================================================
-
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                20,
-                16,
-                0,
-              ),
-              child: Container(
-                height: 52,
-                decoration: BoxDecoration(
-                  color: _baseColor,
-                  borderRadius:
-                      BorderRadius.circular(17),
-                ),
-              ),
-            ),
-          ),
-
-          // ============================================================
-          // PROMO CARD
-          // ============================================================
-
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                20,
-                16,
-                0,
-              ),
-              child: Container(
-                height: 158,
-                decoration: BoxDecoration(
-                  color: _baseColor,
-                  borderRadius:
-                      BorderRadius.circular(23),
-                ),
-                child: Stack(
+            return Skeleton(
+              child: SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(edge, wide ? 24 : 14, edge, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Positioned(
-                      left: 20,
-                      top: 18,
-                      child: _skeleton(
-                        width: 82,
-                        height: 20,
-                        radius: 10,
-                      ),
+                    Row(children: [
+                      Expanded(flex: 4, child: brand),
+                      if (wide) ...[
+                        const SizedBox(width: 18),
+                        const Expanded(flex: 5, child: search),
+                      ],
+                      if (!topBar) ...[
+                        const SizedBox(width: 12),
+                        const SkeletonBox(width: 46, height: 46, radius: 14),
+                      ],
+                    ]),
+                    if (!wide) ...[const SizedBox(height: 12), search],
+                    SizedBox(height: wide ? 22 : 16),
+                    SkeletonBox(
+                        height: wide ? 290 : 190, radius: wide ? 24 : 20),
+                    SizedBox(height: wide ? 20 : 12),
+                    SizedBox(
+                      height: 40,
+                      child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
+                            for (final chip in const <double>[
+                              64,
+                              118,
+                              112,
+                              92,
+                              104,
+                              88
+                            ])
+                              Padding(
+                                padding: const EdgeInsets.only(right: 7),
+                                child: SkeletonBox(
+                                    width: chip, height: 40, radius: 14),
+                              ),
+                          ]),
                     ),
-
-                    Positioned(
-                      left: 20,
-                      bottom: 50,
-                      child: _skeleton(
-                        width: 125,
-                        height: 20,
-                        radius: 7,
-                      ),
+                    SizedBox(height: wide ? 26 : 18),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: SkeletonBox(
+                          width: wide ? 260 : 200, height: 22, radius: 8),
                     ),
-
-                    Positioned(
-                      left: 20,
-                      bottom: 28,
-                      child: _skeleton(
-                        width: 175,
-                        height: 11,
-                        radius: 6,
-                      ),
+                    const SizedBox(height: 8),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: SkeletonBox(width: 60, height: 10, radius: 5),
                     ),
-
-                    Positioned(
-                      left: 20,
-                      bottom: 12,
-                      child: _skeleton(
-                        width: 65,
-                        height: 8,
-                        radius: 5,
-                      ),
-                    ),
-
-                    Positioned(
-                      right: 22,
-                      bottom: 18,
-                      child: _skeleton(
-                        width: 85,
-                        height: 85,
-                        radius: 42,
-                      ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: [
+                        for (var i = 0; i < columns * 2; i++)
+                          SizedBox(
+                            width: tileWidth,
+                            height: tileHeight,
+                            child: const ProductSkeleton(),
+                          ),
+                      ],
                     ),
                   ],
                 ),
               ),
-            ),
-          ),
-
-          // ============================================================
-          // PAGE INDICATOR
-          // ============================================================
-
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(
-                top: 11,
-              ),
-              child: Row(
-                mainAxisAlignment:
-                    MainAxisAlignment.center,
-                children: [
-                  _skeleton(
-                    width: 20,
-                    height: 5,
-                    radius: 4,
-                  ),
-                  const SizedBox(width: 5),
-                  _skeleton(
-                    width: 6,
-                    height: 5,
-                    radius: 4,
-                  ),
-                  const SizedBox(width: 5),
-                  _skeleton(
-                    width: 6,
-                    height: 5,
-                    radius: 4,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // ============================================================
-          // CATEGORIES
-          // ============================================================
-
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 125,
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(
-                  16,
-                  22,
-                  16,
-                  0,
-                ),
-                scrollDirection: Axis.horizontal,
-                physics:
-                    const NeverScrollableScrollPhysics(),
-                itemCount: 6,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(width: 12),
-                itemBuilder: (_, index) {
-                  return SizedBox(
-                    width: 68,
-                    child: Column(
-                      children: [
-                        _skeleton(
-                          width: 58,
-                          height: 58,
-                          radius: 19,
-                        ),
-                        const SizedBox(height: 8),
-                        _skeleton(
-                          width: index.isEven
-                              ? 48
-                              : 38,
-                          height: 9,
-                          radius: 5,
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-
-          // ============================================================
-          // SECTION HEADER
-          // ============================================================
-
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                8,
-                16,
-                15,
-              ),
-              child: Row(
-                children: [
-                  _skeleton(
-                    width: 34,
-                    height: 34,
-                    radius: 11,
-                  ),
-
-                  const SizedBox(width: 10),
-
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
-                      children: [
-                        _skeleton(
-                          width: 145,
-                          height: 16,
-                          radius: 7,
-                        ),
-                        const SizedBox(height: 6),
-                        _skeleton(
-                          width: 90,
-                          height: 9,
-                          radius: 5,
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  _skeleton(
-                    width: 48,
-                    height: 11,
-                    radius: 5,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // ============================================================
-          // PRODUCTS
-          // ============================================================
-
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              16,
-              0,
-              16,
-              30,
-            ),
-            sliver: SliverGrid(
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 14,
-                childAspectRatio: 0.60,
-              ),
-              delegate: SliverChildBuilderDelegate(
-                (_, index) {
-                  return const _IOSProductSkeleton();
-                },
-                childCount: 6,
-              ),
-            ),
-          ),
-        ],
+            );
+          }),
+        ),
       ),
-    );
-  }
-}
-
-class _IOSProductSkeleton extends StatelessWidget {
-  const _IOSProductSkeleton();
-
-  Widget _box({
-    double? width,
-    required double height,
-    double radius = 8,
-  }) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: HomeSkeleton._baseColor,
-        borderRadius:
-            BorderRadius.circular(radius),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        // Product image
-        AspectRatio(
-          aspectRatio: 0.86,
-          child: Container(
-            decoration: BoxDecoration(
-              color: HomeSkeleton._baseColor,
-              borderRadius:
-                  BorderRadius.circular(18),
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 10),
-
-        // Product name
-        _box(
-          width: double.infinity,
-          height: 13,
-          radius: 6,
-        ),
-
-        const SizedBox(height: 7),
-
-        // Product name second line
-        _box(
-          width: 95,
-          height: 11,
-          radius: 6,
-        ),
-
-        const SizedBox(height: 10),
-
-        Row(
-          children: [
-            // Price
-            _box(
-              width: 60,
-              height: 15,
-              radius: 6,
-            ),
-
-            const Spacer(),
-
-            // Rating
-            _box(
-              width: 34,
-              height: 12,
-              radius: 6,
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

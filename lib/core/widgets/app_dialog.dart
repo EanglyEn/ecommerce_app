@@ -1,7 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 
 class AppDialog {
   AppDialog._();

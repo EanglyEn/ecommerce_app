@@ -1,10 +1,16 @@
+import 'package:ecommerce_app/core/widgets/skeleton.dart';
+import 'package:ecommerce_app/core/widgets/discount_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ecommerce_app/app/router/app_router.dart';
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
+import 'package:ecommerce_app/core/layout/app_layout.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'package:ecommerce_app/core/widgets/app_empty_state.dart';
 import 'package:ecommerce_app/features/home/ui/filter_sheet.dart';
+import 'package:ecommerce_app/web/widgets/site_footer.dart';
+import 'package:ecommerce_app/features/product/provider/recently_viewed_provider.dart';
+import 'package:ecommerce_app/features/product/ui/product_shelf.dart';
 import 'package:ecommerce_app/features/auth/provider/auth_provider.dart';
 import 'package:ecommerce_app/features/notification/provider/notification_provider.dart';
 import 'package:ecommerce_app/features/product/model/product.dart';
@@ -23,6 +29,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   late final TextEditingController _search;
+  final _scroll = ScrollController();
 
   @override
   void initState() {
@@ -33,12 +40,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
   void _clearSearch() {
     _search.clear();
     ref.read(searchQueryProvider.notifier).state = '';
+  }
+
+  void _showCategory(String category) {
+    _clearSearch();
+    ref.read(selectedCategoryProvider.notifier).state = category;
+    if (_scroll.hasClients) {
+      _scroll.animateTo(0,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutCubic);
+    }
   }
 
   void _clearFilters() {
@@ -76,6 +94,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final categories = ref.watch(categoryListProvider);
     final products = ref.watch(filteredProductListProvider);
     final catalog = ref.watch(productListProvider);
+    final recent = ref.watch(recentlyViewedProvider);
     final sort = ref.watch(productFiltersProvider.select((f) => f.sort));
     final filtering = query.trim().isNotEmpty ||
         selected != 'All' ||
@@ -91,7 +110,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     if (!catalogState.hasValue) {
       return Scaffold(
-        backgroundColor: colors.bg,
+        backgroundColor: Colors.transparent,
         body: SafeArea(
           bottom: false,
           child: catalogState.hasError
@@ -108,7 +127,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         bottom: false,
         child: Center(
@@ -116,7 +135,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             constraints: const BoxConstraints(maxWidth: 1400),
             child: LayoutBuilder(builder: (context, constraints) {
               final wide = constraints.maxWidth >= 740;
-              final sidebar = MediaQuery.sizeOf(context).width >= 1024;
+              final sidebar = AppLayout.hasNavigationChrome(context);
+              final topBar = AppLayout.of(context) == ShellLayout.topBar;
               final edge = wide ? 28.0 : 16.0;
               final width = constraints.maxWidth - edge * 2;
               final columns = width >= 1210
@@ -222,6 +242,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   color: AppColors.brand,
                   onRefresh: _refresh,
                   child: CustomScrollView(
+                    controller: _scroll,
                     physics: const AlwaysScrollableScrollPhysics(),
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
@@ -239,8 +260,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   const SizedBox(width: 18),
                                   Expanded(flex: 5, child: searchRow),
                                 ],
-                                const SizedBox(width: 12),
-                                bell,
+                                if (!topBar) ...[
+                                  const SizedBox(width: 12),
+                                  bell,
+                                ],
                               ]),
                               if (!wide) ...[
                                 const SizedBox(height: 12),
@@ -285,6 +308,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                       ),
+                      if (!filtering && recent.isNotEmpty)
+                        SliverPadding(
+                          padding: EdgeInsets.only(
+                              top: wide ? 8 : 4, bottom: wide ? 22 : 16),
+                          sliver: SliverToBoxAdapter(
+                            child: ProductShelf(
+                              title: 'Recently viewed',
+                              products: recent,
+                              padding: EdgeInsets.symmetric(horizontal: edge),
+                              trailing: TextButton(
+                                style: TextButton.styleFrom(
+                                    foregroundColor: colors.muted),
+                                onPressed: () => ref
+                                    .read(recentlyViewedIdsProvider.notifier)
+                                    .clear(),
+                                child: const Text('Clear'),
+                              ),
+                            ),
+                          ),
+                        ),
                       SliverPadding(
                         padding:
                             EdgeInsets.fromLTRB(edge, wide ? 8 : 2, edge, 7),
@@ -356,6 +399,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                           ),
                         ),
+                      if (topBar)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 24),
+                            child: SiteFooter(onCategory: _showCategory),
+                          ),
+                        ),
                     ],
                   ));
             }),
@@ -421,6 +471,7 @@ class _ProductFeature extends StatelessWidget {
                           widthFactor: wide ? .57 : .55,
                           heightFactor: 1,
                           child: Image.asset(product.imageAsset,
+                              frameBuilder: loadingImageFrame,
                               fit: BoxFit.cover,
                               alignment: const Alignment(.45, 0),
                               excludeFromSemantics: true)))),
@@ -455,20 +506,9 @@ class _ProductFeature extends StatelessWidget {
                                       fontSize: wide ? 12 : 10,
                                       letterSpacing: 1.3)),
                               if (product.hasDiscount)
-                                DecoratedBox(
-                                  decoration: BoxDecoration(
-                                      color: AppColors.brandDark,
-                                      borderRadius: BorderRadius.circular(20)),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 7, vertical: 2),
-                                    child: Text('-${product.discountPercent}%',
-                                        style: AppText.label.copyWith(
-                                            color: Colors.white,
-                                            fontSize: wide ? 12 : 10,
-                                            fontWeight: FontWeight.w800)),
-                                  ),
-                                ),
+                                DiscountBadge(
+                                    percent: product.discountPercent,
+                                    fontSize: wide ? 12 : 10),
                             ]),
                         SizedBox(height: wide ? 12 : 7),
                         Text(product.name,
@@ -542,10 +582,11 @@ class _PinnedBar extends SliverPersistentHeaderDelegate {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       decoration: BoxDecoration(
-        color: color,
+        color: overlapsContent ? color : color.withValues(alpha: 0),
         border: Border(
           bottom: BorderSide(
-              color: overlapsContent ? colors.line : color, width: 1),
+              color: overlapsContent ? colors.line : Colors.transparent,
+              width: 1),
         ),
       ),
       child: child,

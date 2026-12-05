@@ -1,9 +1,9 @@
-import 'package:ecommerce_app/app/router/app_router.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
 import 'package:ecommerce_app/features/product/model/product.dart';
 import 'package:ecommerce_app/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'package:ecommerce_app/features/product/ui/product_card.dart';
 
 class SeeAllProductsScreen extends StatelessWidget {

@@ -2,26 +2,29 @@
 
 import 'dart:ui';
 
-import 'package:ecommerce_app/app/router/app_router.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
 import 'package:ecommerce_app/core/widgets/app_share.dart';
+import 'package:ecommerce_app/features/product/ui/product_search.dart';
 import 'package:ecommerce_app/features/product/provider/product_provider.dart';
 import 'package:ecommerce_app/features/product/provider/product_api_provider.dart';
 import 'package:ecommerce_app/features/product/model/product.dart';
 import 'package:flutter/gestures.dart';
+import 'package:ecommerce_app/core/widgets/skeleton.dart';
+import 'package:ecommerce_app/core/widgets/discount_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ecommerce_app/features/wishlist/provider/wishlist_provider.dart';
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 
-class ExploreScreen extends ConsumerStatefulWidget {
-  const ExploreScreen({super.key});
+class ExploreFeed extends ConsumerStatefulWidget {
+  const ExploreFeed({super.key});
 
   @override
-  ConsumerState<ExploreScreen> createState() => _ExploreScreenState();
+  ConsumerState<ExploreFeed> createState() => _ExploreFeedState();
 }
 
-class _ExploreScreenState extends ConsumerState<ExploreScreen> {
+class _ExploreFeedState extends ConsumerState<ExploreFeed> {
   late final PageController _pageController;
 
   int _currentIndex = 0;
@@ -73,20 +76,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
   }
 
-  Future<void> _showSearch(BuildContext context) async {
-    final Product? product = await showSearch<Product?>(
-      context: context,
-      delegate: _ExploreSearchDelegate(
-        products: ref.read(productListProvider),
-      ),
-    );
-
-    if (!context.mounted || product == null) {
-      return;
-    }
-
-    _openProduct(product);
-  }
+  Future<void> _showSearch(BuildContext context) =>
+      openProductSearch(context, ref);
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +89,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         backgroundColor: Colors.black,
         body: Center(
           child: catalog.isLoading
-              ? const CircularProgressIndicator(color: Colors.white)
+              ? const _ExploreSkeleton()
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -264,6 +255,7 @@ class _ExploreProductPage extends StatelessWidget {
               tag: 'product-image-${product.id}',
               child: Image.asset(
                 product.imageAsset,
+                frameBuilder: loadingImageFrameOnDark,
                 fit: BoxFit.cover,
                 width: double.infinity,
                 height: double.infinity,
@@ -464,24 +456,7 @@ class _ProductInformation extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 7,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.brand,
-                  borderRadius: BorderRadius.circular(7),
-                ),
-                child: Text(
-                  '-${product.discountPercent}%',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
+              DiscountBadge(percent: product.discountPercent, fontSize: 10.5),
             ],
           ],
         ),
@@ -685,218 +660,82 @@ class _GlassIconButton extends StatelessWidget {
   }
 }
 
-class _ExploreSearchDelegate extends SearchDelegate<Product?> {
-  final List<Product> products;
-
-  _ExploreSearchDelegate({
-    required this.products,
-  });
-
-  @override
-  ThemeData appBarTheme(BuildContext context) {
-    return Theme.of(context).copyWith(
-      scaffoldBackgroundColor: Colors.black,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      inputDecorationTheme: const InputDecorationTheme(
-        hintStyle: TextStyle(
-          color: Colors.white54,
-        ),
-        border: InputBorder.none,
-      ),
-      textTheme: const TextTheme(
-        titleLarge: TextStyle(
-          color: Colors.white,
-          fontSize: 18,
-        ),
-      ),
-    );
-  }
-
-  @override
-  List<Widget>? buildActions(BuildContext context) {
-    return [
-      if (query.isNotEmpty)
-        IconButton(
-          onPressed: () {
-            query = '';
-          },
-          icon: const Icon(
-            Icons.clear_rounded,
-          ),
-        ),
-    ];
-  }
-
-  @override
-  Widget? buildLeading(BuildContext context) {
-    return IconButton(
-      onPressed: () {
-        close(context, null);
-      },
-      icon: const Icon(
-        Icons.arrow_back_ios_new_rounded,
-        size: 20,
-      ),
-    );
-  }
-
-  @override
-  Widget buildResults(BuildContext context) {
-    return _buildResults(context);
-  }
-
-  @override
-  Widget buildSuggestions(BuildContext context) {
-    return _buildResults(context);
-  }
-
-  Widget _buildResults(BuildContext context) {
-    final search = query.trim().toLowerCase();
-
-    final results = search.isEmpty
-        ? products
-        : products.where((product) {
-            return product.name.toLowerCase().contains(search) ||
-                product.category.toLowerCase().contains(search) ||
-                product.description.toLowerCase().contains(search);
-          }).toList();
-
-    if (results.isEmpty) {
-      return const Center(
-        child: Text(
-          'No products found',
-          style: TextStyle(
-            color: Colors.white70,
-            fontSize: 15,
-          ),
-        ),
-      );
-    }
-
-    return ListView.builder(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
-        16,
-        10,
-        16,
-        30,
-      ),
-      itemCount: results.length,
-      itemBuilder: (context, index) {
-        final product = results[index];
-
-        return _SearchProductTile(
-          product: product,
-          onTap: () {
-            close(context, product);
-          },
-        );
-      },
-    );
-  }
-}
-
-class _SearchProductTile extends StatelessWidget {
-  final Product product;
-  final VoidCallback onTap;
-
-  const _SearchProductTile({
-    required this.product,
-    required this.onTap,
-  });
+class _ExploreSkeleton extends StatelessWidget {
+  const _ExploreSkeleton();
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        margin: const EdgeInsets.only(
-          bottom: 10,
-        ),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.08),
+    return Semantics(
+      label: 'Loading products',
+      liveRegion: true,
+      child: SizedBox.expand(
+        child: Skeleton(
+          onDark: true,
+          child: Stack(
+            children: [
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(18, 12, 18, 0),
+                    child: Row(
+                      children: [
+                        SkeletonBox(width: 96, height: 24, radius: 8),
+                        Spacer(),
+                        SkeletonBox(
+                            width: 44, height: 44, shape: BoxShape.circle),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 14,
+                bottom: 125,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < 3; i++) ...[
+                      const SkeletonBox(
+                          width: 46, height: 46, shape: BoxShape.circle),
+                      const SizedBox(height: 22),
+                    ],
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 18,
+                right: 82,
+                bottom: 110,
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SkeletonBox(width: 86, height: 24, radius: 20),
+                        SizedBox(height: 14),
+                        SkeletonBox(width: 230, height: 26, radius: 8),
+                        SizedBox(height: 12),
+                        SkeletonBox(
+                            width: double.infinity, height: 12, radius: 6),
+                        SizedBox(height: 7),
+                        SkeletonBox(width: 200, height: 12, radius: 6),
+                        SizedBox(height: 16),
+                        SkeletonBox(width: 120, height: 26, radius: 8),
+                        SizedBox(height: 18),
+                        SkeletonBox(
+                            width: double.infinity, height: 50, radius: 16),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.asset(
-                product.imageAsset,
-                width: 64,
-                height: 64,
-                fit: BoxFit.cover,
-                errorBuilder: (
-                  context,
-                  error,
-                  stackTrace,
-                ) {
-                  return Container(
-                    width: 64,
-                    height: 64,
-                    color: Colors.white10,
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.image_not_supported_outlined,
-                      color: Colors.white38,
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    product.category,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white54,
-                      fontSize: 11,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    '\$${product.discountedPrice.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: Colors.white54,
-            ),
-          ],
         ),
       ),
     );

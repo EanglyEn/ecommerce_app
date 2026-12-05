@@ -1,17 +1,51 @@
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'package:ecommerce_app/core/widgets/app_back_button.dart';
 import 'package:ecommerce_app/features/order/model/order.dart';
+import 'package:ecommerce_app/core/widgets/motion.dart';
+import 'package:ecommerce_app/core/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:ecommerce_app/core/navigation/shell_navigation.dart';
+import 'package:ecommerce_app/core/widgets/app_dialog.dart';
+import 'package:ecommerce_app/core/widgets/app_snack_bar.dart';
+import 'package:ecommerce_app/features/order/provider/order_provider.dart';
 
-
-class OrderDetailScreen extends StatelessWidget {
+class OrderDetailScreen extends ConsumerWidget {
   final Order order;
 
   const OrderDetailScreen({
     super.key,
     required this.order,
   });
+
+  Future<void> _buyAgain(
+      BuildContext context, WidgetRef ref, Order order) async {
+    await ref.read(orderControllerProvider).buyAgain(order);
+    if (!context.mounted) return;
+    ref.read(shellTabProvider.notifier).state = 2;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    AppSnackBar.success(context, 'Items added to your cart');
+  }
+
+  Future<void> _cancel(BuildContext context, WidgetRef ref, Order order) async {
+    final confirmed = await AppDialog.showConfirm(
+      context,
+      title: 'Cancel this order?',
+      message: 'Order #${order.id} will be marked as cancelled.',
+      confirmText: 'Cancel order',
+      cancelText: 'Keep order',
+      destructive: true,
+    );
+    if (!confirmed || !context.mounted) return;
+    final cancelled = await ref.read(orderControllerProvider).cancel(order.id);
+    if (!context.mounted) return;
+    if (cancelled) {
+      AppSnackBar.success(context, 'Order cancelled');
+    } else {
+      AppSnackBar.error(context, 'This order can no longer be cancelled');
+    }
+  }
 
   Color _statusColor(OrderStatus status) {
     switch (status) {
@@ -27,12 +61,55 @@ class OrderDetailScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
+    final order = ref.watch(orderProvider.select((orders) {
+      for (final saved in orders) {
+        if (saved.id == this.order.id) return saved;
+      }
+      return this.order;
+    }));
     final statusColor = _statusColor(order.status);
+    final canCancel = order.status == OrderStatus.processing;
 
     return Scaffold(
       backgroundColor: colors.bg,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Row(
+                children: [
+                  if (canCancel) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _cancel(context, ref, order),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.redAccent,
+                          side: const BorderSide(color: Colors.redAccent),
+                        ),
+                        child: const Text('Cancel order'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => _buyAgain(context, ref, order),
+                      icon: const Icon(Icons.replay_rounded, size: 20),
+                      label: const Text('Buy again'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -88,7 +165,8 @@ class OrderDetailScreen extends StatelessWidget {
                     status: order.status,
                     color: statusColor,
                     title: 'Saved on this device',
-                    description: 'Simulated order. No payment or delivery is scheduled.',
+                    description:
+                        'Simulated order. No payment or delivery is scheduled.',
                     date: order.date,
                   ),
 
@@ -236,9 +314,7 @@ class _StatusHero extends StatelessWidget {
                     color: color,
                   ),
                 ),
-
                 const SizedBox(height: 5),
-
                 Text(
                   description,
                   style: AppText.body.copyWith(
@@ -247,9 +323,7 @@ class _StatusHero extends StatelessWidget {
                     color: colors.muted,
                   ),
                 ),
-
                 const SizedBox(height: 10),
-
                 Row(
                   children: [
                     Icon(
@@ -348,8 +422,7 @@ class _OrderItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
 
-    final total =
-        item.product.discountedPrice * item.quantity;
+    final total = item.product.discountedPrice * item.quantity;
 
     return Container(
       padding: const EdgeInsets.all(11),
@@ -373,7 +446,9 @@ class _OrderItemCard extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: Image.asset(
               item.product.imageAsset,
+              frameBuilder: loadingImageFrame,
               fit: BoxFit.cover,
+              cacheWidth: decodeWidth(context, 68),
               errorBuilder: (_, __, ___) {
                 return Icon(
                   Icons.image_not_supported_outlined,
@@ -400,9 +475,18 @@ class _OrderItemCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-
+                if (item.options != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    item.options!,
+                    style: AppText.body.copyWith(
+                      fontSize: 11.5,
+                      color: colors.muted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 7),
-
                 Row(
                   children: [
                     Container(
@@ -481,17 +565,26 @@ class _PriceSummary extends StatelessWidget {
         children: [
           _PriceRow(
             label: 'Subtotal',
-            value: '\$${order.total.toStringAsFixed(2)}',
+            value: '\$${(order.subtotal ?? order.total).toStringAsFixed(2)}',
           ),
-
+          if (order.discount > 0) ...[
+            const SizedBox(height: 11),
+            _PriceRow(
+              label: order.promoCode == null
+                  ? 'Discount'
+                  : 'Promo ${order.promoCode}',
+              value: '-\$${order.discount.toStringAsFixed(2)}',
+              valueColor: const Color(0xFF2CB673),
+            ),
+          ],
           const SizedBox(height: 11),
-
-          const _PriceRow(
+          _PriceRow(
             label: 'Shipping',
-            value: 'Free',
-            valueColor: Color(0xFF2CB673),
+            value: order.shipping == 0
+                ? 'Free'
+                : '\$${order.shipping.toStringAsFixed(2)}',
+            valueColor: order.shipping == 0 ? const Color(0xFF2CB673) : null,
           ),
-
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: Divider(
@@ -499,7 +592,6 @@ class _PriceSummary extends StatelessWidget {
               color: colors.line.withOpacity(.55),
             ),
           ),
-
           Row(
             children: [
               Expanded(
@@ -604,33 +696,25 @@ class _OrderInformation extends StatelessWidget {
               fontWeight: FontWeight.w800,
             ),
           ),
-
           const SizedBox(height: 14),
-
           _InfoRow(
             icon: Icons.receipt_long_outlined,
             label: 'Order ID',
             value: '#${order.id}',
           ),
-
           const SizedBox(height: 12),
-
           _InfoRow(
             icon: Icons.calendar_today_outlined,
             label: 'Order date',
             value: _formatDate(order.date),
           ),
-
           const SizedBox(height: 12),
-
           _InfoRow(
             icon: Icons.inventory_2_outlined,
             label: 'Items',
             value: '${order.items.length}',
           ),
-
           const SizedBox(height: 12),
-
           if (order.paymentMethod != null) ...[
             _InfoRow(
               icon: Icons.wallet_outlined,
@@ -690,9 +774,7 @@ class _InfoRow extends StatelessWidget {
             color: colors.muted,
           ),
         ),
-
         const SizedBox(width: 10),
-
         Expanded(
           child: Text(
             label,
@@ -702,7 +784,6 @@ class _InfoRow extends StatelessWidget {
             ),
           ),
         ),
-
         Text(
           value,
           style: AppText.body.copyWith(

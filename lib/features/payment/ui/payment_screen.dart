@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'package:ecommerce_app/core/widgets/app_snack_bar.dart';
 import 'package:ecommerce_app/features/cart/provider/cart_provider.dart';
 import 'package:ecommerce_app/features/checkout/provider/checkout_provider.dart';
-import 'package:ecommerce_app/app/router/app_router.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
+import 'package:ecommerce_app/core/navigation/shell_navigation.dart';
 import 'package:ecommerce_app/features/auth/provider/auth_provider.dart';
 import '../model/payment_method.dart';
 import '../provider/payment_provider.dart';
@@ -31,8 +32,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       final order =
           await ref.read(checkoutControllerProvider).placeOrder(selected);
       if (!mounted || order == null) return;
-      AppSnackBar.success(context, 'Demo order saved on this device.');
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      ref.read(shellTabProvider.notifier).state = 0;
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.orderDetail,
+        (route) => route.isFirst,
+        arguments: order,
+      );
+      AppSnackBar.success(context, 'Order placed! Thanks for shopping.');
     } catch (_) {
       if (mounted) {
         AppSnackBar.error(context,
@@ -57,7 +63,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final total = ref.watch(cartTotalProvider);
+    final total = ref.watch(cartQuoteProvider).total;
     final selected = ref.watch(paymentMethodProvider);
     final hasItems = ref.watch(cartProvider).isNotEmpty;
     final signedIn = ref.watch(authProvider) != null;

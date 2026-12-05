@@ -2,7 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'dart:typed_data';
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'account_profile_stat.dart';
 
 class AccountProfileHeader extends StatelessWidget {

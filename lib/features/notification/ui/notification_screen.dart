@@ -1,4 +1,4 @@
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'package:ecommerce_app/core/widgets/app_back_button.dart';
 import 'package:ecommerce_app/core/widgets/app_empty_state.dart';
 import 'package:ecommerce_app/features/notification/provider/notification_provider.dart';
@@ -7,7 +7,7 @@ import 'package:flutter/material.dart' hide Notification;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ecommerce_app/features/order/provider/order_provider.dart';
-import 'package:ecommerce_app/app/router/app_router.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
 
 class NotificationScreen extends ConsumerWidget {
   const NotificationScreen({super.key});

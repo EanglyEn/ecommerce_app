@@ -1,9 +1,9 @@
 import 'package:ecommerce_app/core/widgets/app_empty_state.dart';
 import 'package:flutter/material.dart';
 
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ecommerce_app/app/router/app_router.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
 import 'package:ecommerce_app/features/auth/provider/auth_provider.dart';
 import 'package:ecommerce_app/features/address/provider/address_provider.dart';
 import 'add_address_dialog.dart';

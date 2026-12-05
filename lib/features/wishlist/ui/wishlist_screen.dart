@@ -1,11 +1,11 @@
-import 'package:ecommerce_app/app/main_shell.dart';
-import 'package:ecommerce_app/app/router/app_router.dart';
+import 'package:ecommerce_app/core/navigation/shell_navigation.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
 import 'package:ecommerce_app/core/widgets/app_back_button.dart';
 import 'package:ecommerce_app/core/widgets/app_empty_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'package:ecommerce_app/features/wishlist/provider/wishlist_provider.dart';
 import 'package:ecommerce_app/features/product/ui/product_card.dart';
 

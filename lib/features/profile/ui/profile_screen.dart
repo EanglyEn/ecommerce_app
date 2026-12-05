@@ -2,14 +2,14 @@ import 'dart:typed_data';
 
 import 'package:ecommerce_app/features/auth/provider/auth_provider.dart';
 
-import 'package:ecommerce_app/app/router/app_router.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
 import 'package:ecommerce_app/features/profile/ui/help_center_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'package:ecommerce_app/features/profile/ui/account_profile_header.dart';
 import 'package:ecommerce_app/features/profile/ui/image_picker_option.dart';
 import 'package:ecommerce_app/core/widgets/menu_tile.dart';

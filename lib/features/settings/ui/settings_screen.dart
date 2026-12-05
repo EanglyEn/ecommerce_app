@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:ecommerce_app/app/router/app_router.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
 import 'package:ecommerce_app/features/auth/provider/auth_provider.dart';
 import 'account_settings_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ecommerce_app/app/theme/theme.dart';
+import 'package:ecommerce_app/core/theme/theme.dart';
 import 'package:ecommerce_app/features/settings/provider/settings_provider.dart';
 import 'package:ecommerce_app/core/widgets/app_back_button.dart';
 import 'package:ecommerce_app/core/widgets/language_bottom_sheet.dart';

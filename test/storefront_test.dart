@@ -1,5 +1,5 @@
-import 'package:ecommerce_app/app/main_shell.dart';
-import 'package:ecommerce_app/app/router/app_router.dart';
+import 'package:ecommerce_app/core/navigation/main_shell.dart';
+import 'package:ecommerce_app/core/router/app_router.dart';
 import 'package:ecommerce_app/core/storage/preferences_provider.dart';
 import 'package:ecommerce_app/core/storage/shopping_store.dart';
 import 'package:ecommerce_app/core/localization/app_localizations.dart';
@@ -13,6 +13,7 @@ import 'package:ecommerce_app/features/payment/model/payment_method.dart';
 import 'package:ecommerce_app/features/payment/ui/payment_screen.dart';
 import 'package:ecommerce_app/features/product/ui/product_detail_screen.dart';
 import 'package:ecommerce_app/features/settings/ui/settings_screen.dart';
+import 'package:ecommerce_app/features/checkout/model/pricing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -125,6 +126,14 @@ void main() {
     expect(container.read(orderProvider).single.paymentMethod,
         PaymentMethod.mobileWallet);
     expect(container.read(cartProvider), isEmpty);
+    final order = container.read(orderProvider).single;
+    final price = TestProductSource.products.first.discountedPrice;
+    expect(order.subtotal, closeTo(price, 0.005));
+    expect(order.shipping,
+        price >= StorePricing.freeShippingFrom ? 0 : StorePricing.shippingFee);
+    expect(order.total, closeTo(price + order.shipping, 0.005));
+    expect(find.textContaining('Order placed'), findsOneWidget);
+    expect(find.textContaining(order.id), findsWidgets);
   });
 
   testWidgets('search can recover from an empty result without restarting',
